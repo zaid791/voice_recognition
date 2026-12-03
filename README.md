@@ -32,17 +32,24 @@ File names follow `{class}_{speaker}_{n}`, e.g. `1_Victor_2.wav` or `0_Anna_1.wa
 data/
   raw/            original recordings (any format), never modified
   wav/            converted to 16-bit PCM WAV
-  metadata.csv    file | class | speaker_id
-  splits/         train.txt / val.txt / test.txt (recording ids)
+  metadata.csv    file | class | speaker_id | audio_number
+  splits/         train.txt / val.txt / test.txt (recording ids, speaker/session split, in git)
   clips/          3 s clips              (generated, not in git)
   spectrograms/   log-mel .npy + index   (generated, not in git)
+  clips_2s/, spectrograms_5s_keepsil/, ...   other preprocessing variants (generated)
 src/
   tools/          SoundFileConverter.py (raw → wav), CSVMaker.py (metadata), NoiseAdder.py
-  preprocessing/  preprocess.py: wav → clips → spectrograms
+  preprocessing/  preprocess.py: wav → clips → spectrograms (+ variants)
+                  augment.py: noise, time shift, SpecAugment, mixup
+                  experiments.py: experiments #1 and #2
   model/          dataset, split, CNN, metrics, training
 notebooks/
   01_eda.ipynb        exploratory data analysis
   02_training.ipynb   training, learning curves, metrics
+  03_eda_dataset.ipynb        EDA of the Milestone 2 dataset
+  04_model_exploration.ipynb  model-based exploration (hard samples, embeddings)
+  build_p2_notebooks.py       regenerates notebooks 03 and 04
+results/          p2_experiments.csv (results of experiments #1 and #2)
 models/           trained networks (generated, not in git)
 ```
 
@@ -57,6 +64,21 @@ pip install -r requirements.txt
 python -m src.preprocessing.preprocess all   # wav → clips → spectrograms
 python -m src.model.train                    # split → training → metrics
 ```
+
+Preprocessing options (experiments #1 and #2):
+
+```bash
+python -m src.preprocessing.preprocess variants     # 1 / 2 / 3 / 5 s, silence removed / kept
+python -m src.model.train --clip-sec 2 --norm global --augment noise,specaug --name my_run
+python -m src.preprocessing.experiments             # all runs of #1 and #2 -> results/p2_experiments.csv
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `--clip-sec` | 1, 2, 3, 5 | 3 |
+| `--keep-silence` | silence kept instead of removed | removed |
+| `--norm` | `clip` (per clip), `global`, `global_band` (per mel band), `none` – global stats from the training set only | `clip` |
+| `--augment` | `none` or any of `noise,shift,specaug,mixup` (training set only) | `none` |
 
 After adding new recordings to `data/raw/`, first convert them and rebuild the metadata:
 
@@ -73,7 +95,7 @@ The notebooks in `notebooks/` are saved with all outputs and can be read without
 | Conversion | any format → 16-bit PCM WAV |
 | Clips | mono, resample to **16 kHz**, remove silence (> 30 dB below the peak), peak normalization, cut into **3 s** clips (remainders < 1.5 s are dropped, longer ones padded) |
 | Spectrograms | log-mel, **64 mel bands**, window 1024 (64 ms), hop 256 (16 ms) → array **64 × 188** |
-| Split | by **recording** (all clips of one recording in the same part), stratified by class, 70 / 15 / 15, seed 42 |
+| Split | **class 0 by speaker** (strangers in val/test are never seen in training), **class 1 by recording** within each allowed speaker (every allowed person in all parts, different sessions); ≈ 70 / 15 / 15 of the recordings, seed 42, built on `metadata.csv` so it is the same for all preprocessing variants (`src/model/split.py`) |
 | Model | simple CNN from the PyTorch CIFAR10 tutorial with 1 input channel |
 | Training | Adam (lr 0.001), batch 16, 30 epochs, class-weighted cross-entropy; the epoch with the best validation macro F1 is saved |
 
@@ -104,5 +126,4 @@ The validation and test sets are small, so their numbers are noisy.
 
 - Small dataset; 15 recordings are too short to produce a clip after silence removal.
 - For 3 recordings (`1_unk32`–`1_unk34`) the speaker's gender is uncertain.
-- The split is by recording, not yet by speaker.
 - The network overfits (train F1 = 1.0); regularization and augmentation are planned for Milestone 2.

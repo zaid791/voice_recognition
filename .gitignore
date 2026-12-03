@@ -16,3 +16,6 @@ models/
 
 # JetBrains IDE settings
 .idea/
+
+data/clips_*/
+data/spectrograms_*/
