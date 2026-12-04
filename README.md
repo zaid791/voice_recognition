@@ -109,18 +109,35 @@ Measured separately on the train, validation and test sets:
 
 FAR and FRR are equally important and should stay close to each other.
 
-## Results (Milestone 1)
+## Results (Milestone 2: preprocessing experiments)
 
-77 recordings (51 men, 26 women) → 96 clips, seed 42:
+938 recordings (117 allowed, 821 not allowed; 6 allowed and 109 not-allowed speakers),
+split 658 / 140 / 140 recordings (train / val / test), simple CNN, 30 epochs, seed 42.
+Each row changes one option of the baseline (3 s clips, silence removed, per-clip normalization, no augmentation).
+Full results with the train part: `results/p2_experiments.csv`.
 
-| Set | macro F1 | FAR | FRR | clips |
-|---|---|---|---|---|
-| train | 1.000 | 0.000 | 0.000 | 67 |
-| validation | 0.625 | 0.500 | 0.250 | 12 |
-| test | 0.821 | 0.143 | 0.200 | 17 |
+| Run | Change | val macro F1 | test macro F1 | test FAR | test FRR |
+|---|---|---|---|---|---|
+| `baseline` | – | 0.784 | 0.807 | 0.116 | 0.207 |
+| `aug_noise` | augmentation: noise | 0.791 | 0.776 | 0.106 | 0.319 |
+| `aug_shift` | augmentation: time shift | **0.845** | **0.896** | 0.061 | 0.103 |
+| `aug_specaug` | augmentation: SpecAugment | 0.800 | 0.768 | 0.099 | 0.353 |
+| `aug_mixup` | augmentation: mixup | 0.777 | 0.819 | 0.106 | 0.198 |
+| `aug_all` | all four augmentations | 0.832 | 0.813 | 0.106 | 0.216 |
+| `silence_kept` | silence not removed | 0.789 | 0.825 | 0.092 | 0.222 |
+| `len_1s` | 1 s clips | 0.818 | 0.835 | 0.045 | 0.319 |
+| `len_2s` | 2 s clips | 0.785 | 0.813 | 0.109 | 0.212 |
+| `len_5s` | 5 s clips | 0.785 | 0.727 | 0.161 | 0.329 |
+| `norm_global` | global normalization | 0.780 | 0.778 | 0.125 | 0.267 |
+| `norm_global_band` | per-mel-band normalization | 0.761 | 0.812 | 0.051 | 0.362 |
+| `norm_none` | no normalization | 0.458 | 0.445 | 0.000 | 1.000 |
 
-Goal of Milestone 1 (macro F1 ≥ 0.6 on the training set) is reached.
-The validation and test sets are small, so their numbers are noisy.
+- Time shift is the best single option: highest validation F1 and FAR / FRR close to each other.
+- Without input normalization the network does not learn and predicts only class 0 (FRR = 1.0).
+- FRR is usually higher than FAR: class 1 is ~7 times smaller than class 0.
+- Every run reaches train F1 ≈ 1.0, so the model still overfits.
+
+Milestone 1 results (77 recordings, old labels) are kept in `notebooks/02_training.ipynb`.
 
 ## Known limitations
 
