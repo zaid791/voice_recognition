@@ -96,7 +96,7 @@ The notebooks in `notebooks/` are saved with all outputs and can be read without
 | Clips | mono, resample to **16 kHz**, remove silence (> 30 dB below the peak), peak normalization, cut into **3 s** clips (remainders < 1.5 s are dropped, longer ones padded) |
 | Spectrograms | log-mel, **64 mel bands**, window 1024 (64 ms), hop 256 (16 ms) → array **64 × 188** |
 | Split | **class 0 by speaker** (strangers in val/test are never seen in training), **class 1 by recording** within each allowed speaker (every allowed person in all parts, different sessions); ≈ 70 / 15 / 15 of the recordings, seed 42, built on `metadata.csv` so it is the same for all preprocessing variants (`src/model/split.py`) |
-| Model | simple CNN from the PyTorch CIFAR10 tutorial with 1 input channel |
+| Model | baseline: simple CNN from the PyTorch CIFAR10 tutorial with 1 input channel (to be replaced by the architectures of Milestone 3) |
 | Training | Adam (lr 0.001), batch 16, 30 epochs, class-weighted cross-entropy; the epoch with the best validation macro F1 is saved |
 
 ## Metrics
