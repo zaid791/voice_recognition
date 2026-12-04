@@ -141,6 +141,9 @@ Milestone 1 results (77 recordings, old labels) are kept in `notebooks/02_traini
 
 ## Known limitations
 
-- Small dataset; 15 recordings are too short to produce a clip after silence removal.
-- For 3 recordings (`1_unk32`–`1_unk34`) the speaker's gender is uncertain.
-- The network overfits (train F1 = 1.0); regularization and augmentation are planned for Milestone 2.
+- **Class imbalance:** 117 allowed vs. 821 not-allowed recordings (≈ 1 : 7), handled with a class-weighted loss.
+- **Uneven allowed speakers:** Damian has 51 recordings, Victor only 7 and Mohammed 8, so FRR should also be checked per speaker.
+- **Possible channel shortcut:** ~90 % of class 0 comes from a public dataset (clean read speech), class 1 only from own recordings;
+  the model may learn the recording source instead of the voice (checked in `notebooks/04_model_exploration.ipynb`).
+- **Short recordings:** with 3 s clips, 16 recordings are too short after silence removal and produce no clip (50 with 5 s clips).
+- **Overfitting:** train F1 ≈ 1.0 in every run; regularization and architecture experiments are planned for Milestone 3.
