@@ -1,5 +1,6 @@
 # tested with Python 3.13
 miniaudio==1.73
+av==19.0.2      # decodes .m4a (bundles FFmpeg)
 soundfile==0.14.0
 scipy==1.18.1
 librosa==1.0.0

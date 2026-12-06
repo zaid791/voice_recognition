@@ -1,17 +1,46 @@
 from pathlib import Path
 import miniaudio
+import numpy as np
 import soundfile as sf
 
 
 SOURCE_DIR = Path("../../data/raw")
 OUTPUT_DIR = Path("../../data/wav")
 
-SUPPORTED_EXTENSIONS = {".mp3", ".opus", ".ogg", ".flac", ".wav"}
+SUPPORTED_EXTENSIONS = {".mp3", ".opus", ".ogg", ".flac", ".wav", ".m4a"}
+# AAC in an MP4 container (e.g. iPhone voice memos): neither miniaudio nor
+# soundfile can read it, so it is decoded with PyAV (ships its own FFmpeg).
+AV_EXTENSIONS = {".m4a"}
+
+
+def decode_with_av(file_path: Path):
+    """Decode a file with PyAV into float samples of shape (n_samples, channels)."""
+    import av  # imported here: only needed for .m4a
+
+    with av.open(str(file_path)) as container:
+        stream = container.streams.audio[0]
+        sample_rate = stream.codec_context.sample_rate
+        # planar float32 keeps every decoded frame as an array (channels, n)
+        resampler = av.AudioResampler(format="fltp", layout=stream.codec_context.layout, rate=sample_rate)
+        chunks = []
+        for frame in container.decode(stream):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray())
+        for out in resampler.resample(None):  # flush the resampler
+            chunks.append(out.to_ndarray())
+
+    data = np.concatenate(chunks, axis=1).T  # -> (n_samples, channels)
+    channels = data.shape[1]
+    if channels == 1:
+        data = data[:, 0]
+    return data, sample_rate, channels
 
 
 def decode_audio(file_path: Path):
     """Decodes audio into raw samples without external system binaries."""
     extension = file_path.suffix.lower()
+    if extension in AV_EXTENSIONS:
+        return decode_with_av(file_path)
     if extension == ".mp3":
         decoded = miniaudio.decode_file(str(file_path))
         return decoded.samples, decoded.sample_rate, decoded.nchannels
