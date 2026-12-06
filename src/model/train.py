@@ -1,4 +1,4 @@
-"""Train the simple CNN on mel spectrograms and evaluate it.
+"""Train a CNN on mel spectrograms and evaluate it.
 
 Prerequisite: spectrograms exist
     python -m src.preprocessing.preprocess all
@@ -6,17 +6,20 @@ Prerequisite: spectrograms exist
 Run from the repo root:
     python -m src.model.train
     python -m src.model.train --epochs 30 --lr 1e-3
+    python -m src.model.train --config configs/architecture/baseline_plain.yaml
 
-Preprocessing options (experiments #1 and #2, see src/preprocessing):
+    Preprocessing options (experiments #1 and #2, see src/preprocessing):
     --clip-sec 2 --keep-silence   use data/spectrograms_2s_keepsil (build it first:
                                   python -m src.preprocessing.preprocess variants)
     --norm clip|global|global_band|none          input normalization
     --augment none|noise,shift,specaug,mixup     training-set augmentation
     --name exp1_noise                            file name of the saved model
+    --config path.yaml                           P3 architecture config (else SimpleCNN)
 
 Output:
     models/<name>.pt          weights of the epoch with the best val macro F1
     models/<name>_history.csv loss and metrics per epoch (default: models/history.csv)
+    results/p3_architectures.csv   appended when --config is used
     printed table: macro F1, FAR, FRR on train / val / test
 """
 import argparse
@@ -28,6 +31,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
+from src.model.builder import build_model, load_config
 from src.model.cnn import SimpleCNN
 from src.model.dataset import NORMS, SpectrogramDataset, compute_norm_stats, load_index
 from src.model.metrics import compute_metrics
@@ -37,6 +41,12 @@ from src.preprocessing.augment import Augmenter, mixup_batch, mixup_loss
 from src.preprocessing.preprocess import CLIP_SEC, variant_dirs
 
 MODEL_DIR = Path("models")
+P3_RESULTS = Path("results/p3_architectures.csv")
+P3_CSV_COLUMNS = [
+    "run_id", "n_blocks", "channels", "norm", "block_type", "dropout",
+    "activation", "init", "best_val_macro_f1", "test_macro_f1", "test_far",
+    "test_frr", "epochs", "seed",
+]
 
 
 @torch.no_grad()
@@ -55,8 +65,37 @@ def evaluate(model, loaders, device) -> pd.DataFrame:
     ).T
 
 
+def append_p3_result(arch_cfg: dict, result: pd.DataFrame, epochs: int, best_val_f1: float) -> None:
+    """Append one architecture run to results/p3_architectures.csv."""
+    row = {
+        "run_id": arch_cfg["name"],
+        "n_blocks": arch_cfg["n_blocks"],
+        "channels": ",".join(str(c) for c in arch_cfg["channels"]),
+        "norm": arch_cfg["norm"],
+        "block_type": arch_cfg["block_type"],
+        "dropout": arch_cfg["dropout"],
+        "activation": arch_cfg["activation"],
+        "init": arch_cfg["init"],
+        "best_val_macro_f1": best_val_f1,
+        "test_macro_f1": float(result.loc["test", "macro_f1"]),
+        "test_far": float(result.loc["test", "FAR"]),
+        "test_frr": float(result.loc["test", "FRR"]),
+        "epochs": epochs,
+        "seed": SEED,
+    }
+    P3_RESULTS.parent.mkdir(exist_ok=True)
+    df = pd.DataFrame([row], columns=P3_CSV_COLUMNS)
+    if P3_RESULTS.exists():
+        prev = pd.read_csv(P3_RESULTS)
+        # replace prior row with the same run_id so re-runs stay tidy
+        prev = prev[prev["run_id"] != row["run_id"]]
+        df = pd.concat([prev, df], ignore_index=True)
+    df.to_csv(P3_RESULTS, index=False)
+
+
 def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, silence=True,
-        norm="clip", augment="none", name="simple_cnn", verbose=True) -> pd.DataFrame:
+        norm="clip", augment="none", name="simple_cnn", verbose=True,
+        arch_cfg: dict | None = None) -> pd.DataFrame:
     """Train one configuration and return its metrics (rows: train/val/test).
     Can be called from a notebook or an experiment runner."""
     set_seed(SEED)
@@ -85,8 +124,20 @@ def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, sile
     for p in PARTS:
         log(f"{p:5s}: {len(datasets[p]):4d} clips, class counts {np.bincount(datasets[p].labels, minlength=2)}")
 
-    input_shape = datasets["val"][0][0].shape
-    model = SimpleCNN(input_shape=tuple(input_shape)).to(device)
+    input_shape = tuple(datasets["val"][0][0].shape)
+    if arch_cfg is not None:
+        cfg = dict(arch_cfg)
+        cfg["input_shape"] = list(input_shape)
+        if name == "simple_cnn":
+            name = cfg["name"]
+        model = build_model(cfg).to(device)
+        log(f"architecture {cfg['name']}  blocks={cfg['n_blocks']}  "
+            f"channels={cfg['channels']}  norm={cfg['norm']}  "
+            f"block_type={cfg['block_type']}  dropout={cfg['dropout']}  "
+            f"activation={cfg['activation']}  init={cfg['init']}")
+    else:
+        cfg = None
+        model = SimpleCNN(input_shape=input_shape).to(device)
 
     # class weights against imbalance (fewer class-1 clips)
     counts = np.bincount(datasets["train"].labels, minlength=2)
@@ -122,10 +173,10 @@ def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, sile
             f"val FAR {va['FAR']:.3f}  val FRR {va['FRR']:.3f}")
         if va["macro_f1"] > best_f1:
             best_f1 = va["macro_f1"]
-            torch.save({"state_dict": model.state_dict(), "input_shape": tuple(input_shape),
+            torch.save({"state_dict": model.state_dict(), "input_shape": input_shape,
                         "epoch": epoch, "config": {"clip_sec": clip_sec, "silence": silence,
                                                    "norm": norm, "augment": str(aug)},
-                        "norm_stats": stats}, ckpt_path)
+                        "arch_config": cfg, "norm_stats": stats}, ckpt_path)
 
     hist_path = MODEL_DIR / ("history.csv" if name == "simple_cnn" else f"{name}_history.csv")
     pd.DataFrame(history).to_csv(hist_path, index=False)
@@ -136,6 +187,9 @@ def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, sile
     result["best_epoch"] = ckpt["epoch"]
     log(f"\nbest model (epoch {ckpt['epoch']}) -> {ckpt_path}")
     log(result.round(3).to_string())
+    if cfg is not None:
+        append_p3_result(cfg, result, epochs, best_f1)
+        log(f"appended architecture metrics -> {P3_RESULTS}")
     return result
 
 
@@ -150,9 +204,12 @@ def main():
     ap.add_argument("--norm", default="clip", choices=NORMS)
     ap.add_argument("--augment", default="none", help="none or e.g. noise,shift,specaug,mixup")
     ap.add_argument("--name", default="simple_cnn")
+    ap.add_argument("--config", default=None,
+                    help="P3 architecture YAML; if omitted, trains SimpleCNN baseline")
     a = ap.parse_args()
+    arch_cfg = load_config(a.config) if a.config else None
     run(a.epochs, a.batch_size, a.lr, a.device, a.clip_sec, not a.keep_silence,
-        a.norm, a.augment, a.name)
+        a.norm, a.augment, a.name, arch_cfg=arch_cfg)
 
 
 if __name__ == "__main__":
