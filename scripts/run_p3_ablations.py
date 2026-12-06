@@ -21,6 +21,9 @@ from src.model.builder import load_config  # noqa: E402
 ARCH = ROOT / "configs" / "architecture"
 
 # Thin grids from P3_AGENT_PLAN.md — change one axis per wave.
+# Each wave only lists configs unique to that axis so re-runs do not
+# overwrite a longer promoted run (e.g. depth_3 @ 30 epochs) in the CSV.
+# Compare against the prior wave's best row already in results/p3_architectures.csv.
 WAVES = {
     "A": [  # #3 depth / width
         "baseline_plain.yaml",
@@ -28,23 +31,23 @@ WAVES = {
         "depth_4.yaml",
         "width_32_64_128.yaml",
     ],
-    "B": [  # #5 BN placement (fix mid-size plain net)
-        "depth_3.yaml",
+    "B": [  # #5 BN placement — compare to depth_3 (norm=none) from wave A
         "bn_relu.yaml",
         "relu_bn.yaml",
     ],
-    "C": [  # #6 skips
-        "bn_relu.yaml",
+    "C": [  # #6 skips — compare to bn_relu (plain) from wave B
         "residual.yaml",
     ],
-    "D": [  # #7 dropout
-        "bn_relu.yaml",
+    "D": [  # #7 dropout — compare to bn_relu (dropout=0) from wave B
         "dropout_025.yaml",
         "dropout_05.yaml",
     ],
-    "E": [  # #9 act×init (starter; extend configs as needed)
-        "depth_3.yaml",
+    "E": [  # #9 act×init — compare to depth_3 (relu+he) from wave A
+        "relu_xavier.yaml",
+        "relu_uniform.yaml",
         "sigmoid_xavier.yaml",
+        "sigmoid_he.yaml",
+        "sigmoid_uniform.yaml",
     ],
 }
 
