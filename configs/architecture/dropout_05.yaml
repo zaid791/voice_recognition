@@ -1,0 +1,10 @@
+name: dropout_05
+input_shape: [1, 64, 188]
+n_classes: 2
+n_blocks: 3
+channels: [16, 32, 64]
+norm: bn_relu
+block_type: plain
+dropout: 0.5
+activation: relu
+init: he
