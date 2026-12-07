@@ -43,6 +43,12 @@ GROUPS = {
         "adam_cosine":    dict(optimizer="adam", lr=1e-3, scheduler="cosine"),
         "adam_plateau":   dict(optimizer="adam", lr=1e-3, scheduler="plateau"),
     },
+    # technique #8: models with dropout for MC dropout (src/model/mc_dropout.py).
+    # Also re-checks the P3 dropout runs, which had only 5 epochs.
+    "mcdropout": {
+        "mcd_dropout_01":  dict(arch="depth_4_dropout_01"),
+        "mcd_dropout_025": dict(arch="dropout_025_plain"),
+    },
 }
 
 COLUMNS = ["group", "run", "arch", "optimizer", "lr", "momentum", "weight_decay", "scheduler",

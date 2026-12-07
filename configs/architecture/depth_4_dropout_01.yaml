@@ -1,0 +1,10 @@
+name: depth_4_dropout_01
+input_shape: [1, 64, 188]
+n_classes: 2
+n_blocks: 4
+channels: [16, 32, 64, 128]
+norm: none
+block_type: plain
+dropout: 0.1
+activation: relu
+init: he
