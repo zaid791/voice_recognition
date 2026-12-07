@@ -7,6 +7,7 @@ import yaml
 
 from src.model.blocks import BLOCK_TYPES, NORM_MODES, make_activation, make_block
 from src.model.init_weights import INIT_MODES, apply_init
+from src.model.transfer import build_transfer_model, is_transfer_config
 
 REQUIRED_KEYS = (
     "name", "n_blocks", "channels", "norm", "block_type",
@@ -20,7 +21,8 @@ def load_config(path) -> dict:
         cfg = yaml.safe_load(f)
     if not isinstance(cfg, dict):
         raise ValueError(f"config must be a mapping: {path}")
-    validate_config(cfg)
+    if not is_transfer_config(cfg):  # P4 transfer configs (configs/transfer) have other keys
+        validate_config(cfg)
     cfg.setdefault("input_shape", [1, 64, 188])
     cfg.setdefault("n_classes", 2)
     return cfg
@@ -80,8 +82,10 @@ class ConfigCNN(nn.Module):
         return self.head(self.features(x))
 
 
-def build_model(cfg: dict) -> ConfigCNN:
-    """Build a ConfigCNN from an already-loaded config dict."""
+def build_model(cfg: dict) -> nn.Module:
+    """Build a ConfigCNN (or a pretrained transfer model, P4) from a loaded config dict."""
+    if is_transfer_config(cfg):
+        return build_transfer_model(cfg)
     return ConfigCNN(cfg)
 
 

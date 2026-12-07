@@ -1,0 +1,5 @@
+name: resnet18_finetune
+model: resnet18
+mode: finetune
+input_shape: [1, 64, 188]
+n_classes: 2
