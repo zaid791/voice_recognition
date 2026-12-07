@@ -26,7 +26,7 @@ from src.model.train import MODEL_DIR, run
 from src.model.utils import SEED
 
 RESULTS = Path("results/p4_experiments.csv")
-ARCH_DIR = Path("configs/architecture")
+ARCH_DIR = Path("configs/architecture")  # "transfer/x" -> configs/transfer/x.yaml
 DEFAULT_ARCH = "depth_4"
 
 # group -> run name -> options of src.model.train.run (+ "arch")
@@ -49,6 +49,12 @@ GROUPS = {
         "mcd_dropout_01":  dict(arch="depth_4_dropout_01"),
         "mcd_dropout_025": dict(arch="dropout_025_plain"),
     },
+    # technique #10: ImageNet-pretrained ResNet18 (src/model/transfer.py)
+    "transfer": {
+        "resnet18_frozen":   dict(arch="transfer/resnet18_frozen", lr=1e-3),
+        "resnet18_finetune": dict(arch="transfer/resnet18_finetune", lr=1e-4),
+        "resnet18_scratch":  dict(arch="transfer/resnet18_scratch", lr=1e-3),
+    },
 }
 
 COLUMNS = ["group", "run", "arch", "optimizer", "lr", "momentum", "weight_decay", "scheduler",
@@ -56,12 +62,18 @@ COLUMNS = ["group", "run", "arch", "optimizer", "lr", "momentum", "weight_decay"
            "macro_f1", "FAR", "FRR", "accuracy", "EER", "AUC"]
 
 
+def _config_path(arch: str) -> Path:
+    if arch.startswith("transfer/"):
+        return Path("configs") / f"{arch}.yaml"
+    return ARCH_DIR / f"{arch}.yaml"
+
+
 def run_one(group: str, name: str, opts: dict, epochs: int, device="cpu") -> pd.DataFrame:
     """Train one P4 run, evaluate it at 0.5 and at the val EER threshold."""
     opts = dict(opts)
     arch = opts.pop("arch", DEFAULT_ARCH)
     model_name = f"p4_{name}"
-    run(epochs=epochs, device=device, name=model_name, arch_cfg=load_config(ARCH_DIR / f"{arch}.yaml"),
+    run(epochs=epochs, device=device, name=model_name, arch_cfg=load_config(_config_path(arch)),
         log_p3=False, **opts)
     model, ckpt = load_checkpoint(MODEL_DIR / f"{model_name}.pt", device)
     table, _ = threshold_report(scores_for(model, eval_datasets(ckpt), device))

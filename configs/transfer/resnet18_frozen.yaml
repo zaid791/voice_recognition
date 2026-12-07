@@ -1,0 +1,5 @@
+name: resnet18_frozen
+model: resnet18
+mode: frozen
+input_shape: [1, 64, 188]
+n_classes: 2

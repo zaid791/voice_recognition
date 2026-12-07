@@ -172,10 +172,13 @@ def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, sile
         if name == "simple_cnn":
             name = cfg["name"]
         model = build_model(cfg).to(device)
-        log(f"architecture {cfg['name']}  blocks={cfg['n_blocks']}  "
-            f"channels={cfg['channels']}  norm={cfg['norm']}  "
-            f"block_type={cfg['block_type']}  dropout={cfg['dropout']}  "
-            f"activation={cfg['activation']}  init={cfg['init']}")
+        if "n_blocks" in cfg:
+            log(f"architecture {cfg['name']}  blocks={cfg['n_blocks']}  "
+                f"channels={cfg['channels']}  norm={cfg['norm']}  "
+                f"block_type={cfg['block_type']}  dropout={cfg['dropout']}  "
+                f"activation={cfg['activation']}  init={cfg['init']}")
+        else:
+            log(f"model {cfg['name']}  ({cfg.get('model')}, mode {cfg.get('mode')})")
     else:
         cfg = None
         model = SimpleCNN(input_shape=input_shape).to(device)
@@ -185,7 +188,8 @@ def run(epochs=30, batch_size=16, lr=1e-3, device="cpu", clip_sec=CLIP_SEC, sile
     weights = torch.tensor(counts.sum() / (2 * counts), dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=weights)
     opt_name, sched_name = optimizer, scheduler
-    optimizer = make_optimizer(model.parameters(), opt_name, lr, momentum, weight_decay)
+    trainable = [p for p in model.parameters() if p.requires_grad]  # frozen transfer layers excluded
+    optimizer = make_optimizer(trainable, opt_name, lr, momentum, weight_decay)
     scheduler = make_scheduler(optimizer, sched_name, epochs)
     log(f"optimizer {opt_name}  lr {lr:g}  weight decay {weight_decay:g}  scheduler {sched_name}")
 
