@@ -17,6 +17,10 @@ The two classes are split differently, because they play different roles at the 
   train, val and test, but with *different recordings*. This measures FRR on
   new recordings of known people. (We have no separate session column, so one
   recording file = one session.)
+  Exception: a class-1 recording longer than LONG_SESSION_SEC always goes to
+  train. One long take can hold most of a person's audio; in val/test it would
+  leave the model with little of that voice to learn from. Cutting it into
+  pieces instead would put the same session in train and test (leakage).
 
 The split is made on data/metadata.csv (all recordings), not on the clips, so it
 is the same for every preprocessing variant (clip length, silence removal).
@@ -34,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import soundfile as sf
 
 from src.model.utils import SEED
 
@@ -41,6 +46,7 @@ SPLIT_DIR = Path("data/splits")
 METADATA = Path("data/metadata.csv")
 PARTS = ("train", "val", "test")
 FRACTIONS = {"train": 0.70, "val": 0.15, "test": 0.15}
+LONG_SESSION_SEC = 120  # class-1 recordings longer than this always go to train
 
 
 def load_recordings(metadata=METADATA) -> pd.DataFrame:
@@ -49,6 +55,13 @@ def load_recordings(metadata=METADATA) -> pd.DataFrame:
     df["recording"] = df["file"].map(lambda f: Path(f).stem)
     df["class"] = df["class"].astype(int)
     return df[["recording", "class", "speaker_id"]]
+
+
+def long_recordings(metadata=METADATA, min_sec=LONG_SESSION_SEC) -> set:
+    """Ids of class-1 recordings longer than ``min_sec`` (duration read from the wav)."""
+    df = pd.read_csv(metadata, sep="|")
+    df = df[df["class"].astype(int) == 1]
+    return {Path(f).stem for f in df["file"] if sf.info(f).duration > min_sec}
 
 
 def _split_speakers(rec: pd.DataFrame, rng) -> dict:
@@ -70,12 +83,14 @@ def _split_speakers(rec: pd.DataFrame, rng) -> dict:
     return out
 
 
-def _split_sessions(rec: pd.DataFrame, rng) -> dict:
+def _split_sessions(rec: pd.DataFrame, rng, pinned=frozenset()) -> dict:
     """Class 1: recordings of every speaker are divided 70/15/15
-    (at least one in val and test if the speaker has >= 3 recordings)."""
+    (at least one in val and test if the speaker has >= 3 recordings).
+    Recordings in ``pinned`` (long sessions) go straight to train."""
     out = {p: [] for p in PARTS}
     for _, g in rec.groupby("speaker_id"):
-        ids = sorted(g["recording"])
+        out["train"] += sorted(r for r in g["recording"] if r in pinned)
+        ids = sorted(r for r in g["recording"] if r not in pinned)
         rng.shuffle(ids)
         n = len(ids)
         n_test = max(1, round(n * FRACTIONS["test"])) if n >= 3 else 0
@@ -86,11 +101,12 @@ def _split_sessions(rec: pd.DataFrame, rng) -> dict:
     return out
 
 
-def make_split(recordings: pd.DataFrame, seed=SEED) -> dict:
-    """Speaker split for class 0, session split for class 1."""
+def make_split(recordings: pd.DataFrame, seed=SEED, pinned=frozenset()) -> dict:
+    """Speaker split for class 0, session split for class 1
+    (``pinned`` class-1 recordings always in train)."""
     rng = np.random.default_rng(seed)
     a = _split_speakers(recordings[recordings["class"] == 0], rng)
-    b = _split_sessions(recordings[recordings["class"] == 1], rng)
+    b = _split_sessions(recordings[recordings["class"] == 1], rng, pinned)
     return {p: sorted(a[p] + b[p]) for p in PARTS}
 
 
@@ -142,7 +158,10 @@ def get_split(index: pd.DataFrame = None, split_dir=SPLIT_DIR, force=False) -> d
     if not force and all((split_dir / f"{p}.txt").exists() for p in PARTS):
         return load_split(split_dir)
     rec = load_recordings()
-    split = make_split(rec)
+    pinned = long_recordings()
+    split = make_split(rec, pinned=pinned)
+    if pinned:
+        print(f"long class-1 sessions pinned to train: {sorted(pinned)}")
     check_split(split, rec)
     save_split(split, split_dir)
     print(f"created new split -> {split_dir}")

@@ -108,6 +108,7 @@ Made by `src/model/split.py` on `metadata.csv` (≈ 70 / 15 / 15 of the recordin
 
 - **class 0 – by speaker**: every not-allowed speaker is in exactly one part, so val/test contain only voices the model has never heard (measures FAR on new impostors);
 - **class 1 – by recording (session)**: every allowed speaker is in all three parts, but with different recordings (measures FRR on new recordings of known people).
+  Exception: a class-1 recording longer than 120 s (`LONG_SESSION_SEC`) always goes to train, so one long take cannot leave the model with little of that voice. Long takes are not cut into pieces, because that would put the same session in train and test.
 
 The split is stored in `data/splits/{train,val,test}.txt` (one recording id per line) and committed to git, so the whole team uses the same split. It does not depend on the preprocessing variant. After adding recordings, recreate it with `python -m src.model.split --force` and commit the new files.
 
