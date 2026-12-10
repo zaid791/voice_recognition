@@ -133,9 +133,9 @@
 1_Inigo_11
 1_Inigo_15
 1_Inigo_20
-1_Mohammed_8
-1_Obama_12
-1_Obama_7
-1_Ulyana_14
-1_Ulyana_8
-1_Victor_5
+1_Mohammed_5
+1_Obama_15
+1_Obama_3
+1_Ulyana_16
+1_Ulyana_7
+1_Victor_6
