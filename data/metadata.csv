@@ -738,7 +738,12 @@ data/wav/0_Biden_1.wav|0|Biden|1
 data/wav/0_Carlos_1.wav|0|Carlos|1
 data/wav/0_Carlos_2.wav|0|Carlos|2
 data/wav/0_Cristiano_1.wav|0|Cristiano|1
+data/wav/0_DanielRadcliffe_1.wav|0|DanielRadcliffe|1
 data/wav/0_DianeMorgan_1.wav|0|DianeMorgan|1
+data/wav/0_DoesSebastian_1.wav|0|DoesSebastian|1
+data/wav/0_Elle_1.wav|0|Elle|1
+data/wav/0_EmmaWatson_1.wav|0|EmmaWatson|1
+data/wav/0_GaryOldman_1.wav|0|GaryOldman|1
 data/wav/0_Iris_1.wav|0|Iris|1
 data/wav/0_Javi_1.wav|0|Javi|1
 data/wav/0_Javi_2.wav|0|Javi|2
@@ -760,8 +765,11 @@ data/wav/0_Karolina_13.wav|0|Karolina|13
 data/wav/0_Karolina_14.wav|0|Karolina|14
 data/wav/0_Karolina_15.wav|0|Karolina|15
 data/wav/0_Kirk_1.wav|0|Kirk|1
+data/wav/0_KirstenDunst_1.wav|0|KirstenDunst|1
 data/wav/0_LnHistory_1.wav|0|LnHistory|1
 data/wav/0_Marc_1.wav|0|Marc|1
+data/wav/0_MattSmith_1.wav|0|MattSmith|1
+data/wav/0_OrlandoBloom_1.wav|0|OrlandoBloom|1
 data/wav/0_Rafsan_1.wav|0|Rafsan|1
 data/wav/0_Robert_1.wav|0|Robert|1
 data/wav/0_Robert_2.wav|0|Robert|2
@@ -778,6 +786,11 @@ data/wav/0_Robert_12.wav|0|Robert|12
 data/wav/0_Robert_13.wav|0|Robert|13
 data/wav/0_Robert_14.wav|0|Robert|14
 data/wav/0_Robert_15.wav|0|Robert|15
+data/wav/0_RupertGrint_1.wav|0|RupertGrint|1
+data/wav/0_RupertGrint_2.wav|0|RupertGrint|2
+data/wav/0_SeanBean_1.wav|0|SeanBean|1
+data/wav/0_TomFelton_1.wav|0|TomFelton|1
+data/wav/0_TomHiddleston_1.wav|0|TomHiddleston|1
 data/wav/0_Trump_1.wav|0|Trump|1
 data/wav/0_Trump_2.wav|0|Trump|2
 data/wav/0_Veronika_1.wav|0|Veronika|1
@@ -943,3 +956,4 @@ data/wav/1_Victor_4.wav|1|Victor|4
 data/wav/1_Victor_5.wav|1|Victor|5
 data/wav/1_Victor_6.wav|1|Victor|6
 data/wav/1_Victor_7.wav|1|Victor|7
+data/wav/1_Victor_8.wav|1|Victor|8
