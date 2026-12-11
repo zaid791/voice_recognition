@@ -17,5 +17,12 @@ models/
 # JetBrains IDE settings
 .idea/
 
+# Bunker 7 frontend
+frontend/node_modules/
+frontend/dist/
+
+# demo API
+demo_api/__pycache__/
+
 data/clips_*/
 data/spectrograms_*/
