@@ -67,8 +67,10 @@ async def predict(audio: UploadFile = File(...)):
         result = _demo.predict_bytes(data, audio.filename or "audio.webm")
     except Exception as e:
         raise HTTPException(400, f"could not process audio: {e}") from e
-    return PredictResponse(
-        **{"class": result["class"]},
-        label=result["label"],
-        confidence=result["confidence"],
+    return PredictResponse.model_validate(
+        {
+            "class": result["class"],
+            "label": result["label"],
+            "confidence": result["confidence"],
+        }
     )

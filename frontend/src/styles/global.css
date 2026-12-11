@@ -1,0 +1,88 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-ui);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 185, 35, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(124, 255, 154, 0.08), transparent 50%),
+    linear-gradient(180deg, #1a2016 0%, var(--ink) 45%, #0a0c08 100%);
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.panel {
+  width: min(920px, 100%);
+  background: var(--panel);
+  border: 3px solid var(--hazard-yellow);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 6px var(--hazard-black),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.hazard-bar {
+  height: 18px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--hazard-yellow) 0 14px,
+    var(--hazard-black) 14px 28px
+  );
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-shadow: 3px 3px 0 #000;
+  color: var(--hazard-yellow);
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--crt-green);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.main-stage {
+  padding: 1.25rem 1.5rem 1.75rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}

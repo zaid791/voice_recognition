@@ -1,0 +1,19 @@
+:root {
+  --ink: #12150f;
+  --concrete: #2a3124;
+  --concrete-light: #3a4533;
+  --hazard-yellow: #e8b923;
+  --hazard-black: #0d0f0b;
+  --crt-green: #7cff9a;
+  --lamp: #ffb86b;
+  --alert: #ff4d4d;
+  --saved-sky: #5ec8ff;
+  --saved-gold: #ffe566;
+  --doomed-orange: #ff7a18;
+  --panel: rgba(18, 24, 14, 0.88);
+  --text: #f4f1e4;
+  --muted: #b7c0a8;
+  --font-display: "Bangers", system-ui, sans-serif;
+  --font-ui: "Nunito", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}

@@ -61,6 +61,8 @@ notebooks/
 results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
                   p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
 models/           trained networks (generated, not in git)
+demo_api/         Bunker 7 FastAPI live-predict service
+frontend/         Bunker 7 Vite + React UI
 ```
 
 ## How to run
@@ -74,6 +76,22 @@ pip install -r requirements.txt
 python -m src.preprocessing.preprocess all   # wav → clips → spectrograms
 python -m src.model.train                    # split → training → metrics
 ```
+
+### Live demo (Bunker 7)
+
+Cartoon bunker UI: teammate voice → Earth saved; anyone else → cartoon doom finale.
+See `FRONTEND_BRIEF.md` and `demo_api/README.md`.
+
+```bash
+# terminal 1 — API (needs models/depth_4.pt or set BUNKER_CHECKPOINT)
+source .venv/bin/activate
+uvicorn demo_api.main:app --reload --port 8000
+
+# terminal 2 — UI
+cd frontend && npm install && npm run dev
+```
+
+Open http://127.0.0.1:5173 and allow the microphone.
 
 Preprocessing options (experiments #1 and #2):
 

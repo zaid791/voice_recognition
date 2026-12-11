@@ -10,7 +10,11 @@ class HealthResponse(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    class_: int = Field(alias="class", description="0 = intruder, 1 = saviour")
+    class_: int = Field(
+        serialization_alias="class",
+        validation_alias="class",
+        description="0 = intruder, 1 = saviour",
+    )
     label: str
     confidence: float
 

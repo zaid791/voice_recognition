@@ -1,0 +1,44 @@
+.mic-btn {
+  appearance: none;
+  border: 3px solid var(--hazard-yellow);
+  background: linear-gradient(180deg, #3d4a32, #222a1c);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1.6rem;
+  border-radius: 999px;
+  box-shadow: 0 6px 0 #0d0f0b, 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.mic-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 #0d0f0b, 0 16px 34px rgba(0, 0, 0, 0.4);
+}
+
+.mic-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #0d0f0b;
+}
+
+.mic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mic-btn--busy {
+  border-color: var(--crt-green);
+  color: var(--crt-green);
+  animation: mic-pulse 1s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.2);
+  }
+}

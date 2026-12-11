@@ -1,0 +1,123 @@
+.finale {
+  position: relative;
+  min-height: 280px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+  padding: 2rem 1rem;
+}
+
+.finale--saved {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 229, 102, 0.45), transparent 45%),
+    linear-gradient(180deg, #2a6f9a, #1d3f28);
+  animation: saved-in 0.5s ease-out;
+}
+
+.finale--doomed {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 122, 24, 0.55), transparent 40%),
+    linear-gradient(180deg, #4a1010, #1a0a08);
+  animation: doomed-in 0.45s ease-out;
+}
+
+.finale__title {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 8vw, 4.5rem);
+  letter-spacing: 0.06em;
+  text-shadow: 4px 4px 0 #000;
+  z-index: 1;
+}
+
+.finale__sub {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-mono);
+  z-index: 1;
+}
+
+.finale__earth {
+  font-size: 5rem;
+  z-index: 1;
+  animation: bounce 0.8s ease infinite;
+}
+
+.finale__earth--toast {
+  animation: shake 0.35s linear infinite;
+  font-size: 4.5rem;
+}
+
+.finale__cloud {
+  position: absolute;
+  font-size: 7rem;
+  animation: boom 0.6s ease-out;
+  filter: drop-shadow(0 0 20px #ff7a18);
+}
+
+.finale__burst {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 229, 102, 0.15) 0 8deg, transparent 8deg 18deg);
+  animation: spin 12s linear infinite;
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: rotate(-4deg) scale(0.95);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.05);
+  }
+}
+
+@keyframes boom {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes saved-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes doomed-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
