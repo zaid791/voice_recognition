@@ -15,7 +15,10 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return res.json()
 }
 
-export async function predictAudio(blob: Blob, filename = 'capture.webm'): Promise<PredictResult> {
+export async function predictAudio(
+  blob: Blob,
+  filename = 'capture.webm',
+): Promise<PredictResult> {
   const body = new FormData()
   body.append('audio', blob, filename)
   const res = await fetch(`${API_BASE}/predict`, { method: 'POST', body })

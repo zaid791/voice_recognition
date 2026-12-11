@@ -7,11 +7,11 @@ export function usePredict() {
   const [error, setError] = useState<string | null>(null)
   const [last, setLast] = useState<PredictResult | null>(null)
 
-  const run = useCallback(async (blob: Blob) => {
+  const run = useCallback(async (blob: Blob, filename = 'capture.webm') => {
     setLoading(true)
     setError(null)
     try {
-      const result = await predictAudio(blob)
+      const result = await predictAudio(blob, filename)
       setLast(result)
       return result
     } catch (e) {
