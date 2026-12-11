@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 
+/** Must match training CLIP_SEC — shorter live clips misclassify saviours. */
 const RECORD_MS = 3000
 
 function pickMimeType(): string {
@@ -21,57 +22,235 @@ function extensionForMime(mime: string): string {
   return 'webm'
 }
 
+export type Capture = {
+  blob: Blob
+  filename: string
+  durationMs: number
+}
+
 export function useMicRecorder() {
   const [error, setError] = useState<string | null>(null)
+  const [holding, setHolding] = useState(false)
   const mediaRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  const mimeRef = useRef('audio/webm')
+  const startedAtRef = useRef(0)
+  const recordTimerRef = useRef<number | null>(null)
+  const startGateRef = useRef<Promise<void> | null>(null)
+  const sessionRef = useRef(0)
+  const heldRef = useRef(false)
+  const captureWaiterRef = useRef<{
+    resolve: (value: Capture) => void
+    reject: (reason?: unknown) => void
+  } | null>(null)
 
-  const record = useCallback(async (ms = RECORD_MS): Promise<{ blob: Blob; filename: string }> => {
+  const clearRecordTimer = () => {
+    if (recordTimerRef.current != null) {
+      window.clearTimeout(recordTimerRef.current)
+      recordTimerRef.current = null
+    }
+  }
+
+  const releaseTracks = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+  }
+
+  const cleanupRecorder = () => {
+    mediaRef.current = null
+    clearRecordTimer()
+  }
+
+  const failWaiter = (msg: string) => {
+    setError(msg)
+    captureWaiterRef.current?.reject(new Error(msg))
+    captureWaiterRef.current = null
+  }
+
+  const start = useCallback(async () => {
     setError(null)
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    const mime = pickMimeType()
-    const recorder = mime
-      ? new MediaRecorder(stream, { mimeType: mime })
-      : new MediaRecorder(stream)
-    const usedMime = recorder.mimeType || mime || 'audio/webm'
-    mediaRef.current = recorder
-    chunksRef.current = []
+    if (mediaRef.current && mediaRef.current.state === 'recording') return
+    if (startGateRef.current) {
+      await startGateRef.current
+      return
+    }
 
-    return new Promise((resolve, reject) => {
+    const session = ++sessionRef.current
+    heldRef.current = true
+
+    let unlock: () => void = () => undefined
+    startGateRef.current = new Promise<void>((resolve) => {
+      unlock = resolve
+    })
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          channelCount: 1,
+        },
+      })
+
+      if (session !== sessionRef.current || !heldRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        cleanupRecorder()
+        setHolding(false)
+        startGateRef.current = null
+        unlock()
+        throw new Error('Hold cancelled')
+      }
+
+      streamRef.current = stream
+      const mime = pickMimeType()
+      const recorder = mime
+        ? new MediaRecorder(stream, { mimeType: mime })
+        : new MediaRecorder(stream)
+      mimeRef.current = recorder.mimeType || mime || 'audio/webm'
+      mediaRef.current = recorder
+      chunksRef.current = []
+      startedAtRef.current = Date.now()
+
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data)
       }
       recorder.onerror = () => {
-        stream.getTracks().forEach((t) => t.stop())
-        const msg = 'Microphone recording failed'
-        setError(msg)
-        reject(new Error(msg))
+        cleanupRecorder()
+        releaseTracks()
+        setHolding(false)
+        heldRef.current = false
+        failWaiter('Microphone recording failed')
       }
       recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop())
+        const elapsed = Date.now() - startedAtRef.current
+        const usedMime = mimeRef.current
         const blob = new Blob(chunksRef.current, { type: usedMime })
+        cleanupRecorder()
+        releaseTracks()
+        setHolding(false)
+
+        const waiter = captureWaiterRef.current
+        captureWaiterRef.current = null
+
+        // Early release: discard
+        if (!heldRef.current && elapsed < RECORD_MS - 50) {
+          const msg = 'Keep holding for 3 seconds while you speak'
+          setError(msg)
+          waiter?.reject(new Error(msg))
+          return
+        }
+
         if (blob.size < 100) {
           const msg = 'Recording was empty — try again'
           setError(msg)
-          reject(new Error(msg))
+          waiter?.reject(new Error(msg))
+          heldRef.current = false
           return
         }
-        resolve({ blob, filename: `capture.${extensionForMime(usedMime)}` })
+
+        heldRef.current = false
+        waiter?.resolve({
+          blob,
+          filename: `capture.${extensionForMime(usedMime)}`,
+          durationMs: elapsed,
+        })
       }
-      // timeslice keeps a valid webm container as chunks arrive
+
       recorder.start(250)
-      window.setTimeout(() => {
-        if (recorder.state !== 'inactive') {
+      setHolding(true)
+
+      // Fixed 3s window (training clip length); must still be holding at the end
+      recordTimerRef.current = window.setTimeout(() => {
+        if (session !== sessionRef.current) return
+        if (!heldRef.current) return
+        if (mediaRef.current && mediaRef.current.state === 'recording') {
           try {
-            recorder.requestData()
+            mediaRef.current.requestData()
           } catch {
-            /* older browsers */
+            /* ignore */
           }
-          recorder.stop()
+          mediaRef.current.stop()
         }
-      }, ms)
+      }, RECORD_MS)
+    } catch (e) {
+      cleanupRecorder()
+      releaseTracks()
+      setHolding(false)
+      heldRef.current = false
+      startGateRef.current = null
+      unlock()
+      throw e
+    }
+
+    startGateRef.current = null
+    unlock()
+  }, [])
+
+  /** Resolves when the 3s hold completes successfully. */
+  const waitForCapture = useCallback((): Promise<Capture> => {
+    return new Promise((resolve, reject) => {
+      captureWaiterRef.current = { resolve, reject }
     })
   }, [])
 
-  return { record, error, setError }
+  /** Early release — cancel the in-progress 3s take. */
+  const releaseEarly = useCallback(() => {
+    if (!heldRef.current) return
+    heldRef.current = false
+    const recorder = mediaRef.current
+    if (recorder && recorder.state === 'recording') {
+      try {
+        recorder.stop()
+      } catch {
+        cleanupRecorder()
+        releaseTracks()
+        setHolding(false)
+        failWaiter('Keep holding for 3 seconds while you speak')
+      }
+    } else {
+      // Still opening mic, or already finishing — surface the hold hint if waiting
+      if (captureWaiterRef.current) {
+        failWaiter('Keep holding for 3 seconds while you speak')
+      } else {
+        setError('Keep holding for 3 seconds while you speak')
+      }
+    }
+  }, [])
+
+  const cancel = useCallback(() => {
+    sessionRef.current += 1
+    heldRef.current = false
+    captureWaiterRef.current = null
+    const recorder = mediaRef.current
+    if (recorder && recorder.state === 'recording') {
+      recorder.onstop = () => {
+        cleanupRecorder()
+        releaseTracks()
+        setHolding(false)
+      }
+      try {
+        recorder.stop()
+      } catch {
+        cleanupRecorder()
+        releaseTracks()
+        setHolding(false)
+      }
+    } else {
+      cleanupRecorder()
+      releaseTracks()
+      setHolding(false)
+    }
+  }, [])
+
+  return {
+    start,
+    waitForCapture,
+    releaseEarly,
+    cancel,
+    holding,
+    error,
+    setError,
+    recordMs: RECORD_MS,
+  }
 }

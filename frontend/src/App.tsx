@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchHealth } from './api/client'
 import { BunkerScene } from './components/BunkerScene'
 import { FinalePlayer } from './components/FinalePlayer'
@@ -19,7 +19,17 @@ export default function App() {
   const [apiOk, setApiOk] = useState<boolean | null>(null)
   const [modelName, setModelName] = useState<string>('')
   const [last, setLast] = useState<PredictResult | null>(null)
-  const { record, error: micError, setError: setMicError } = useMicRecorder()
+  const [captureInfo, setCaptureInfo] = useState<string | null>(null)
+  const sessionRef = useRef(0)
+  const {
+    start,
+    waitForCapture,
+    releaseEarly,
+    cancel,
+    holding,
+    error: micError,
+    setError: setMicError,
+  } = useMicRecorder()
   const { run: runPredict, error: predictError, setError: setPredictError } = usePredict()
 
   useEffect(() => {
@@ -32,40 +42,72 @@ export default function App() {
   }, [])
 
   const reset = useCallback(() => {
+    sessionRef.current += 1
+    cancel()
     setPhase('idle')
     setLast(null)
+    setCaptureInfo(null)
     setMicError(null)
     setPredictError(null)
-  }, [setMicError, setPredictError])
+  }, [cancel, setMicError, setPredictError])
 
-  const onSpeak = useCallback(async () => {
+  const onHoldStart = useCallback(async () => {
+    if (apiOk === false || phase === 'judging' || holding) return
     setMicError(null)
     setPredictError(null)
-    setPhase('listening')
+    setCaptureInfo(null)
+    const session = ++sessionRef.current
     try {
-      const listenSfx = new Audio('/sfx/listen.mp3')
-      listenSfx.volume = 0.55
-      listenSfx.play().catch(() => undefined)
-      const { blob, filename } = await record(3000)
+      // Register before start() so early-release / 3s completion cannot miss the waiter
+      const capturePromise = waitForCapture()
+      await start()
+      if (session !== sessionRef.current) return
+      setPhase('listening')
+      const { blob, filename, durationMs } = await capturePromise
+      if (session !== sessionRef.current) return
+      setCaptureInfo(
+        `captured ${(blob.size / 1024).toFixed(1)} KB · ${(durationMs / 1000).toFixed(1)}s · ${filename}`,
+      )
       setPhase('judging')
       const result = await runPredict(blob, filename)
+      if (session !== sessionRef.current) return
       setLast(result)
       setPhase(phaseFromPredict(result))
     } catch {
+      if (session !== sessionRef.current) return
       setPhase('idle')
+      setMicError((prev) => prev ?? 'Could not access microphone')
     }
-  }, [record, runPredict, setMicError, setPredictError])
+  }, [
+    apiOk,
+    phase,
+    holding,
+    start,
+    waitForCapture,
+    runPredict,
+    setMicError,
+    setPredictError,
+  ])
 
-  const busy = phase === 'listening' || phase === 'judging'
+  const onHoldEnd = useCallback(() => {
+    // Early release cancels; a full 3s hold auto-submits while still pressed
+    releaseEarly()
+  }, [releaseEarly])
+
   const finale = phase === 'saved' || phase === 'doomed'
   const detail =
     last && finale
-      ? `${last.label} · confidence ${(last.confidence * 100).toFixed(1)}%`
-      : apiOk === false
-        ? 'API offline — start: uvicorn demo_api.main:app --port 8000'
-        : apiOk
-          ? `model online: ${modelName}`
-          : 'checking API…'
+      ? `${last.label} · confidence ${(last.confidence * 100).toFixed(1)}%` +
+        (captureInfo ? ` · ${captureInfo}` : '')
+      : micError || predictError
+        ? null
+        : captureInfo && phase === 'judging'
+          ? captureInfo
+          : apiOk === false
+            ? 'API offline — start: uvicorn demo_api.main:app --port 8000'
+            : apiOk
+              ? `model online: ${modelName}`
+              : 'checking API…'
 
   return (
     <div className="app-shell">
@@ -97,9 +139,17 @@ export default function App() {
             </>
           ) : (
             <>
-              <BunkerScene listening={phase === 'listening'} />
+              <BunkerScene listening={holding || phase === 'listening'} />
               <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <MicButton disabled={apiOk === false} busy={busy} onClick={onSpeak} />
+                <MicButton
+                  disabled={apiOk === false}
+                  holding={holding}
+                  judging={phase === 'judging'}
+                  onHoldStart={() => {
+                    void onHoldStart()
+                  }}
+                  onHoldEnd={onHoldEnd}
+                />
               </div>
             </>
           )}

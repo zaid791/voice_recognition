@@ -9,11 +9,11 @@ export type PredictResult = {
 export const COPY: Record<DemoPhase, { banner: string; hint?: string }> = {
   idle: {
     banner: 'Speak, Saviour.',
-    hint: 'Only World Saviours can authorize the rescue protocol.',
+    hint: 'Hold the button and speak for a full 3 seconds.',
   },
   listening: {
     banner: 'Listening for clearance…',
-    hint: 'Hold steady — capturing your voiceprint.',
+    hint: 'Keep holding — do not release until the 3 seconds finish.',
   },
   judging: {
     banner: 'Verifying voiceprint…',

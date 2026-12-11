@@ -31,6 +31,19 @@
   border-color: var(--crt-green);
   color: var(--crt-green);
   animation: mic-pulse 1s ease-in-out infinite;
+  user-select: none;
+  touch-action: none;
+}
+
+.mic-btn--judging {
+  border-color: var(--lamp);
+  color: var(--lamp);
+  cursor: wait;
+}
+
+.mic-btn {
+  user-select: none;
+  touch-action: none;
 }
 
 @keyframes mic-pulse {
