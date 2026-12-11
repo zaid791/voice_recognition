@@ -1,21 +1,26 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Lottie } from 'lottie-react'
 import './FinalePlayer.css'
 
 type Props = {
   kind: 'saved' | 'doomed'
 }
 
-/** Cartoon CSS finales for v1; swap in Lottie JSON under public/anim/ later. */
 export function FinalePlayer({ kind }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [useVideo, setUseVideo] = useState(false)
+
+  useEffect(() => {
+    setUseVideo(false)
+  }, [kind])
 
   useEffect(() => {
     const src = kind === 'saved' ? '/sfx/saved.mp3' : '/sfx/doomed.mp3'
     const audio = new Audio(src)
     audioRef.current = audio
-    audio.volume = 0.7
+    audio.volume = 0.75
     audio.play().catch(() => {
-      /* autoplay may be blocked until gesture — ignore */
+      /* gesture / missing file */
     })
     return () => {
       audio.pause()
@@ -23,23 +28,38 @@ export function FinalePlayer({ kind }: Props) {
     }
   }, [kind])
 
-  if (kind === 'saved') {
-    return (
-      <div className="finale finale--saved" role="img" aria-label="Earth saved animation">
-        <div className="finale__burst" />
-        <div className="finale__earth finale__earth--happy">🌎</div>
-        <p className="finale__title">EARTH SAVED</p>
-        <p className="finale__sub">The Saviours came through.</p>
-      </div>
-    )
-  }
+  const title = kind === 'saved' ? 'EARTH SAVED' : 'KABOOM'
+  const sub =
+    kind === 'saved' ? 'The Saviours came through.' : 'EARTH DOOMED — cartoon edition'
 
   return (
-    <div className="finale finale--doomed" role="img" aria-label="Cartoon doom animation">
-      <div className="finale__cloud">💥</div>
-      <div className="finale__earth finale__earth--toast">🌎</div>
-      <p className="finale__title">KABOOM</p>
-      <p className="finale__sub">EARTH DOOMED — cartoon edition</p>
+    <div
+      className={`finale finale--${kind}`}
+      role="img"
+      aria-label={kind === 'saved' ? 'Earth saved animation' : 'Cartoon doom animation'}
+    >
+      <div className="finale__media">
+        {useVideo ? (
+          <video
+            className="finale__video"
+            src={`/anim/${kind}.mp4`}
+            autoPlay
+            muted
+            loop
+            playsInline
+          />
+        ) : (
+          <Lottie
+            src={`/anim/${kind}.json`}
+            className="finale__lottie"
+            autoplay
+            loop
+            onError={() => setUseVideo(true)}
+          />
+        )}
+      </div>
+      <p className="finale__title">{title}</p>
+      <p className="finale__sub">{sub}</p>
     </div>
   )
 }

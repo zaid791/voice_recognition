@@ -1,12 +1,28 @@
 .finale {
   position: relative;
-  min-height: 280px;
+  min-height: 320px;
   border-radius: 14px;
   display: grid;
   place-items: center;
   text-align: center;
   overflow: hidden;
-  padding: 2rem 1rem;
+  padding: 1.25rem 1rem 1.5rem;
+  gap: 0.35rem;
+}
+
+.finale__media {
+  width: min(420px, 100%);
+  height: 220px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+
+.finale__lottie,
+.finale__video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .finale--saved {

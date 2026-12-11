@@ -43,6 +43,9 @@ export default function App() {
     setPredictError(null)
     setPhase('listening')
     try {
+      const listenSfx = new Audio('/sfx/listen.mp3')
+      listenSfx.volume = 0.55
+      listenSfx.play().catch(() => undefined)
       const blob = await record(3000)
       setPhase('judging')
       const result = await runPredict(blob)
