@@ -1,12 +1,64 @@
-% Owner: P5, everyone adds roadblocks. Budget: ~1 page.
-% Roadblocks (what went wrong, why, how we fixed it), candidates:
-% - no input normalization -> the network predicts only class 0 (FRR = 1.0)
-% - SGD with lr 1e-2 collapsed to a constant output (dead ReLUs, no batch norm)
-% - sigmoid activations did not learn
-% - malformed .opus file / converter fallback; long recordings in the split
-% Conclusions: what works, limitations (noise, channel shortcut, small class 1), future work.
+% Owner: P5 (written by P4), everyone adds roadblocks. Budget: ~1 page.
 \section{Roadblocks and conclusions}
-\subsection{Roadblocks}
-\todo{roadblocks}
+\subsection{Roadblocks}\label{sec:roadblocks}
+
+\paragraph{The model recognised the microphone, not the voice.} On the first version of the data the
+CNNs reached a test EER of about 0.04, which was suspiciously good. Class~0 came almost only from
+LibriSpeech (clean audiobooks) and class~1 from phones and videos, so a network could separate the classes
+by channel and compression alone. We added 75 minutes of not-allowed speakers recorded like the allowed
+ones (same phones, voice messages, interviews). The test EER rose to 0.08--0.15, a harder but honest
+task. The shortcut is reduced, not removed: the final model accepts 3\,\% of the LibriSpeech clips but
+16\,\% of the clips of strangers recorded on phones (Section~\ref{sec:final}).
+
+\paragraph{SGD collapsed to a constant output.} With SGD (lr $10^{-2}$, momentum 0.9) the loss stayed at
+$\ln 2$ after the first epoch and every clip got the same score (validation EER 0.5). Suspected cause: the
+network has no batch normalisation, so the first large steps push most ReLUs into the negative range, where
+they output zero and receive no gradient (``dead ReLUs''); only the last bias keeps learning. Adam scales
+the step of every parameter and trains normally, and so does SGD with lr $10^{-3}$.
+
+\paragraph{Networks that predicted only class~0.} Two settings gave FRR 1.0, i.e.\ every clip rejected:
+the early baseline network (SimpleCNN, earlier split) trained on log-mel spectrograms without normalisation (raw values of about
+$-80$ to 0\,dB), and all three sigmoid networks of the architecture study, whatever the initialisation.
+In both cases the network did not learn a useful feature and fell back to the majority class (class~0
+is five times larger). Per-clip normalisation and ReLU fixed it; the final \texttt{depth\_4} trains even
+without normalisation (Section~3).
+
+\paragraph{Data pipeline.} One \texttt{.opus} recording was rejected by \texttt{libsndfile} as
+malformed; the converter now falls back to PyAV. Some allowed speakers recorded one long session
+(several minutes): if it landed in validation or test, the speaker had almost no training audio, and
+cutting it would leak one session into two parts. The split now pins only the longest class-1 recording
+over 120\,s of each speaker to the training set.
+
+\paragraph{``Please repeat'' for the wrong people.} The first demo asked to repeat when the predictive
+entropy was high, i.e.\ when $p$ was close to 0.5. The decision threshold is 0.26, so this rule asked many
+allowed speakers to repeat while uncertain strangers near 0.26 were decided. The band is now centred on
+the threshold in logit space (Section~\ref{sec:demo}).
+
 \subsection{Conclusions}
-\todo{conclusions and limitations}
+We built a voice intercom that admits six allowed speakers and rejects strangers, with a CNN of
+0.82\,M parameters trained from scratch on log-mel spectrograms. On unseen test clips it reaches
+macro F1 0.879 (FAR 0.094, FRR 0.047); deciding whole recordings as in the demo, it denied no allowed
+person and admitted 3 of the 89 decided strangers.
+
+\textbf{What mattered most} was the data, not the network. Matching the recording channel of the
+negative class changed the results more than any architectural choice. Next came regularisation against
+overfitting the small allowed class: dropout and noise augmentation lowered the validation EER from 0.081
+to 0.045 and halved the EER under 10\,dB noise. Removing silence and 3\,s clips gave the best balance on test,
+and some input normalisation is needed (Section~3); a moderately deep plain CNN
+(\texttt{depth\_4}, ReLU, He initialisation) generalised better than wider, batch-normalised or residual
+variants (Section~4); the optimizer and the learning-rate schedule mattered little once Adam was used.
+MC dropout does not improve accuracy, but it tells when the model is unsure: rejecting the 15\,\% most
+uncertain clips (dropout-0.25 model) cuts the error from 13.8\,\% to 5.9\,\%, which the demo uses for its ``please repeat''
+answer. An ImageNet-pretrained ResNet18 was the most accurate model (test EER 0.035) but is not allowed
+as the final model, and it was among the least robust under noise.
+
+\textbf{Limitations.} (1) Reverberation makes every model accept strangers (FAR about 0.3 at RT60
+1\,s); no model saw reverberation in training. (2) The channel shortcut is reduced but still visible.
+(3) Class~1 is small: 6 speakers with 6--12 minutes each, and the test set has 17 allowed recordings, so
+differences of 1--2 points are noise and validation and test often disagree. (4) The decision threshold
+is fitted on 89 allowed validation clips and transfers imperfectly to new recordings. (5) The
+architecture study ran before the final version of the data.
+
+\textbf{Future work.} Room-impulse-response and babble augmentation, recordings of the allowed speakers
+in more rooms and on more devices, more strangers recorded like the allowed people, and calibration of
+the threshold with a short enrolment recording of each user on the target microphone.
