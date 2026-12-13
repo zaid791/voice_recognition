@@ -56,12 +56,30 @@ notebooks/
   03_eda_dataset.ipynb        EDA of the Milestone 2 dataset
   04_model_exploration.ipynb  model-based exploration (hard samples, embeddings)
   05_training_evaluation.ipynb  optimizers, threshold, MC dropout, transfer learning, final model, noise / reverb
+  06_demo.ipynb               interactive intercom demo (microphone)
   build_p2_notebooks.py       regenerates notebooks 03 and 04
   build_p4_notebook.py        builds and executes notebook 05
+  build_demo_notebook.py      builds notebook 06
 results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
                   p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
-models/           trained networks (generated, not in git) – except best.pt, the model of the demo
+models/           trained networks (generated, not in git) – except best.pt + best.json (model and thresholds of the demo)
 ```
+
+## Demo
+
+```bash
+pip install -r requirements.txt
+jupyter notebook notebooks/06_demo.ipynb      # run the "Listen" cell and speak for 5 s
+python -m src.demo --listen 5                 # the same from the terminal
+python -m src.demo path/to/recording.m4a      # decide for an audio file
+```
+
+The demo uses one model, `models/best.pt` (in git, works right after a clone), and the thresholds in
+`models/best.json`, both chosen on the validation set. The recording gets the same preprocessing as the training
+data; every 3 s clip is passed 30× through the network with dropout on (MC dropout) and the mean p(allowed) decides:
+**ADMIT**, **DENY**, or **please repeat** when the score is close to the threshold. On whole test recordings:
+no allowed person denied, 3 of 89 decided stranger recordings admitted (FAR 0.034); 12 % of the allowed and 27 % of
+the strangers are asked to repeat. On macOS allow microphone access for the terminal / Jupyter.
 
 ## How to run
 
