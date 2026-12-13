@@ -1,7 +1,62 @@
 % Owner: P5. Budget: ~1 page.
-% - The final model and why it was chosen (trained from scratch, as required).
-% - Final FAR / FRR / macro F1 on train, validation and test (all three!), confusion matrix.
-% - The interactive demo notebook: how it records from the microphone, what it shows (class + confidence).
-% - Reproducibility: how to run everything from a clean clone (README).
-\section{Final model and demo}
-\todo{final model, train/val/test metrics, demo}
+\section{Final model and demo}\label{sec:final-model}
+
+\paragraph{Final model.}
+The deployed network is the architecture of Section~\ref{sec:architectures}
+(\texttt{depth\_4}: four plain convolutional blocks, 16--32--64--128 channels, 0.8\,M
+parameters) with dropout 0.1, trained \emph{from scratch} for 30 epochs with Adam
+(lr~$10^{-3}$), class-weighted cross-entropy, and white-noise (10--30\,dB SNR) plus
+circular time-shift augmentation on the training set only.
+Among the from-scratch candidates on the final split it had the best validation EER
+when noise was included (Section~\ref{sec:final}); the checkpoint is shipped in git as
+\texttt{models/best.pt}.
+Accept if $p(\text{allowed})$ is at least the validation EER operating point, applied
+unchanged to the test set (validation EER 0.045; test EER 0.074).
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+split & macro F1 & FAR & FRR \\\midrule
+train      & 0.987 & 0.008 & 0.006 \\
+validation & 0.890 & 0.045 & 0.045 \\
+test       & 0.879 & 0.094 & 0.047 \\\bottomrule
+\end{tabular}
+\caption{Final model (\texttt{aug\_noise\_shift} / \texttt{models/best.pt}) at the
+validation EER threshold. Test EER 0.074.}
+\label{tab:final-metrics}
+\end{table}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcc}\toprule
+ & predicted not-allowed & predicted allowed \\\midrule
+true not-allowed & 567 (TN) & 59 (FP) \\
+true allowed     & 7 (FN)   & 143 (TP) \\\bottomrule
+\end{tabular}
+\caption{Approximate test confusion matrix (776 clips: 626 not-allowed, 150 allowed)
+derived from the FAR/FRR of Table~\ref{tab:final-metrics}.}
+\label{tab:confusion}
+\end{table}
+
+\paragraph{Interactive demo (Bunker~7).}
+A local live demo wraps the same checkpoint: a Vite + React frontend
+(\texttt{frontend/}) records 3\,s of microphone audio (matching the training clip
+length) and posts it as a multipart form to a FastAPI service
+(\texttt{demo\_api/}).
+The API decodes browser WebM/Opus (or WAV) with PyAV, applies the training preprocess
+(silence removal, peak normalisation, one 3\,s clip, log-mel spectrogram, per-clip
+norm), runs \texttt{models/best.pt}, and returns the predicted class, a short label
+(\texttt{saviour}/\texttt{intruder}) and the softmax confidence.
+The UI shows a health badge with the loaded checkpoint name and drives a short
+allowed / not-allowed cutscene from the verdict.
+From a clean clone: install Python dependencies, then
+\texttt{uvicorn demo\_api.main:app --reload --port 8000} and
+\texttt{cd frontend \&\& npm install \&\& npm run dev}; open
+\texttt{http://127.0.0.1:5173}, allow the microphone, and hold the button for a full
+3\,s while speaking (override with \texttt{BUNKER\_CHECKPOINT} if needed).
+
+\paragraph{Reproducibility.}
+The root \texttt{README.md} documents the full pipeline: convert and preprocess audio,
+re-train the final model (\texttt{p4\_experiments --group augment --only
+aug\_noise\_shift}), copy the checkpoint to \texttt{models/best.pt}, and score it with
+\texttt{python -m src.model.evaluate models/best.pt}.
+Architecture and training CSVs live under \texttt{results/}; the report sources are in
+\texttt{report/}.

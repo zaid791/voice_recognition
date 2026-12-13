@@ -1,12 +1,49 @@
 % Owner: P5, everyone adds roadblocks. Budget: ~1 page.
-% Roadblocks (what went wrong, why, how we fixed it), candidates:
-% - no input normalization -> the network predicts only class 0 (FRR = 1.0)
-% - SGD with lr 1e-2 collapsed to a constant output (dead ReLUs, no batch norm)
-% - sigmoid activations did not learn
-% - malformed .opus file / converter fallback; long recordings in the split
-% Conclusions: what works, limitations (noise, channel shortcut, small class 1), future work.
-\section{Roadblocks and conclusions}
+\section{Roadblocks and conclusions}\label{sec:conclusions}
+
 \subsection{Roadblocks}
-\todo{roadblocks}
+\begin{itemize}
+  \item \textbf{No input normalisation.} Without per-clip (or global) normalisation the
+    network never left the majority class: validation/test FRR $=1.0$ and macro F1
+    collapsed to $0.45$ (preprocessing ablation \texttt{norm\_none}).
+  \item \textbf{SGD with learning rate $10^{-2}$.} On \texttt{depth\_4} without BatchNorm
+    this setting produced a constant output (dead ReLUs): validation EER $\approx 0.5$
+    and useless test metrics. Adam at $10^{-3}$ and SGD at $10^{-3}$ trained normally.
+  \item \textbf{Sigmoid activations.} Every sigmoid $\times$ initialisation screen
+    predicted only class~0 (FRR $=1.0$). ReLU + He was required for learning.
+  \item \textbf{Malformed audio and long takes.} Some phone \texttt{.opus}/\texttt{.m4a}
+    files were rejected by libsndfile; the converter falls back to PyAV. Very long
+    class~1 recordings could dominate a random session split, so the longest take per
+    allowed speaker (if $>120$\,s) is pinned to train.
+  \item \textbf{Live microphone path.} Browser \texttt{MediaRecorder} uploads WebM/Opus,
+    which SoundFile cannot read from memory; the demo API writes a temp file and decodes
+    with PyAV. Captures shorter than the 3\,s training clip also misclassified allowed
+    speakers until the UI enforced a fixed 3\,s hold.
+  \item \textbf{Channel shortcut.} An early class~0 set dominated by clean LibriSpeech
+    let the CNN separate classes by microphone rather than speaker; adding
+    channel-matched phone/video strangers made the task harder but honest (test EER of a
+    plain CNN rose from $\approx 0.04$ to $\approx 0.12$).
+\end{itemize}
+
 \subsection{Conclusions}
-\todo{conclusions and limitations}
+A compact CNN trained from scratch on 3\,s log-mel spectrograms is enough for a usable
+voice intercom when the negative class matches the recording channel of the allowed
+speakers and when light noise + time-shift augmentation is used.
+The final model (\texttt{models/best.pt}) reaches test macro F1 0.879 with FAR 0.094 and
+FRR 0.047 at the validation EER threshold, and is the most robust of our from-scratch
+networks under white noise.
+Monte Carlo dropout entropy reliably flags uncertain clips, so asking the speaker to
+repeat is a practical way to cut live errors further.
+
+\paragraph{Limitations.}
+Class~1 remains small and uneven across people (Victor and Ulyana absorb most
+rejections). About 16\,\% of strangers recorded like the team are still accepted, while
+LibriSpeech strangers are almost always rejected. No model saw reverberation in
+training; at RT60 $\ge 0.6$\,s roughly 30\,\% of stranger clips are accepted. Train F1
+near $0.99$ against $\approx 0.88$ on test shows residual overfitting.
+
+\paragraph{Future work.}
+Collect more balanced allowed-speaker audio, add reverberation (and room) augmentation,
+calibrate scores so a fixed 0.5 threshold is meaningful, and optionally gate the live
+demo on MC-dropout uncertainty so low-confidence takes request a second utterance
+instead of opening the door.
