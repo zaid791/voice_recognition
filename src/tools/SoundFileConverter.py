@@ -46,7 +46,12 @@ def decode_audio(file_path: Path):
         return decoded.samples, decoded.sample_rate, decoded.nchannels
     else:
         # soundfile natively supports .opus, .ogg, .flac, and .wav
-        data, sample_rate = sf.read(str(file_path))
+        try:
+            data, sample_rate = sf.read(str(file_path))
+        except sf.LibsndfileError:
+            # libsndfile rejects some valid files (e.g. 0_TomFelton_2.opus,
+            # "file is malformed"); FFmpeg via PyAV decodes them fine
+            return decode_with_av(file_path)
         channels = 1 if data.ndim == 1 else data.shape[1]
         return data, sample_rate, channels
 
