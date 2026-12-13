@@ -1,19 +1,49 @@
 :root {
-  --ink: #12150f;
-  --concrete: #2a3124;
-  --concrete-light: #3a4533;
-  --hazard-yellow: #e8b923;
-  --hazard-black: #0d0f0b;
-  --crt-green: #7cff9a;
-  --lamp: #ffb86b;
-  --alert: #ff4d4d;
-  --saved-sky: #5ec8ff;
-  --saved-gold: #ffe566;
-  --doomed-orange: #ff7a18;
-  --panel: rgba(18, 24, 14, 0.88);
-  --text: #f4f1e4;
-  --muted: #b7c0a8;
-  --font-display: "Bangers", system-ui, sans-serif;
-  --font-ui: "Nunito", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --primary: #f5c400;
+  --on-primary: #151614;
+  --secondary: #52e07a;
+  --on-secondary: #0c1f12;
+  --tertiary: #ffb347;
+  --on-tertiary: #1f1405;
+  --surface: #141713;
+  --on-surface: #eaece6;
+  --surface-low: #1d211c;
+  --surface-container: #272c26;
+  --surface-high: #343a33;
+  --on-surface-variant: #b4bcb0;
+  --outline: #151614;
+  --outline-subtle: #4a5248;
+  --crt-screen: #102416;
+  --on-crt-screen: #52e07a;
+  --saved-surface: #0c3b5e;
+  --on-saved-surface: #ffffff;
+  --saved-sky: #38bdf8;
+  --saved-gold: #facc15;
+  --on-saved-gold: #1a1400;
+  --saved-green: #4ade80;
+  --on-saved-green: #052410;
+  --doomed-surface: #260c08;
+  --on-doomed-surface: #fff3e0;
+  --doomed-red: #dc2626;
+  --on-doomed-red: #ffffff;
+  --doomed-orange: #f97316;
+  --on-doomed-orange: #1c0a00;
+
+  --font-display: 'Kavoon', Georgia, serif;
+  --font-headline: 'Truculenta', system-ui, sans-serif;
+  --font-mono: 'Reddit Mono', ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-md: 16px;
+  --radius-full: 9999px;
+
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 24px;
+  --gutter-xl: 32px;
+
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --ease-finale: cubic-bezier(0.34, 1.56, 0.64, 1);
 }

@@ -1,0 +1,225 @@
+.cs-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--outline);
+  overflow: hidden;
+  position: relative;
+  color: var(--on-surface);
+}
+
+.cs-bar {
+  background: var(--outline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter-md);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  gap: var(--gutter-md);
+}
+
+.cs-bar--top {
+  height: 3.5rem;
+  border-bottom: 2px solid var(--outline-subtle);
+}
+
+.cs-bar--bot {
+  height: 4rem;
+  border-top: 2px solid var(--outline-subtle);
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.cs-bar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  min-width: 0;
+}
+
+.cs-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cs-dot--saved {
+  background: var(--saved-green);
+}
+.cs-dot--doomed {
+  background: var(--doomed-red);
+}
+
+.cs-cam,
+.cs-timer,
+.cs-line,
+.cs-skip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cs-cam {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-cam--saved,
+.cs-timer--saved {
+  color: var(--saved-green);
+}
+.cs-timer--saved {
+  color: var(--primary);
+}
+.cs-cam--doomed {
+  color: var(--doomed-red);
+}
+.cs-timer--doomed {
+  color: var(--doomed-orange);
+}
+
+.cs-stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--outline);
+}
+
+.cs-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.cs-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cs-stamp {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.cs-stamp__box {
+  padding: var(--gutter-md) var(--gutter-xl);
+  border-radius: var(--radius-md);
+  border: 4px solid var(--outline);
+  box-shadow: 0 8px 0 var(--outline);
+}
+
+.cs-stamp__box--saved {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.cs-stamp__box--doomed {
+  background: var(--doomed-red);
+  color: var(--on-doomed-red);
+}
+
+.cs-stamp__box span {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+}
+
+.cs-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.cs-progress-track {
+  width: 100%;
+  height: 4px;
+  background: var(--surface-high);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.cs-progress-fill {
+  height: 100%;
+  width: 0;
+}
+
+.cs-progress-fill--saved {
+  background: var(--saved-green);
+}
+.cs-progress-fill--doomed {
+  background: var(--doomed-red);
+}
+
+.cs-bot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+}
+
+.cs-line--saved {
+  color: var(--saved-gold);
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.5vw, 1.25rem);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-line--doomed {
+  color: var(--doomed-orange);
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.5vw, 1.25rem);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-skip {
+  flex-shrink: 0;
+  border: 2px solid var(--outline-subtle);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border-radius: var(--radius-sm);
+  padding: var(--gutter-xs) var(--gutter-md);
+  cursor: pointer;
+}
+
+.cs-skip:hover {
+  filter: brightness(1.1);
+}
+
+.cs-bg-saved {
+  background: var(--saved-surface);
+}
+.cs-bg-doomed {
+  background: var(--doomed-surface);
+}
+
+.cs-flash--saved {
+  background: var(--saved-green);
+}
+.cs-flash--doomed {
+  background: var(--saved-gold);
+}

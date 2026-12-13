@@ -1,0 +1,580 @@
+/* Ported motion/utilities from reference dummy (no Tailwind) */
+
+.hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #f5c400 0 18px,
+    #151614 18px 36px
+  );
+}
+
+.comic-shadow {
+  box-shadow: 0 6px 0 #151614;
+}
+.comic-shadow-lg {
+  box-shadow: 0 8px 0 #151614;
+}
+.comic-shadow-pressed {
+  box-shadow: 0 2px 0 #151614;
+}
+.comic-text-shadow {
+  text-shadow: 4px 4px 0 #151614;
+}
+
+.scrim-bunker {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 23, 19, 0.88) 0%,
+    rgba(20, 23, 19, 0.12) 34%,
+    rgba(20, 23, 19, 0.14) 68%,
+    rgba(20, 23, 19, 0.92) 100%
+  );
+}
+.scrim-alert {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 23, 19, 0.86) 0%,
+    rgba(20, 23, 19, 0.08) 34%,
+    rgba(20, 23, 19, 0.14) 68%,
+    rgba(20, 23, 19, 0.92) 100%
+  );
+}
+.scrim-judging {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 23, 19, 0.88) 0%,
+    rgba(16, 36, 22, 0.32) 45%,
+    rgba(20, 23, 19, 0.92) 100%
+  );
+}
+.cs-vignette {
+  background: radial-gradient(circle at center, transparent 52%, rgba(12, 14, 12, 0.68) 100%);
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes idle-ring-pulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+@keyframes hazard-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+@keyframes mic-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+@keyframes bar-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes ring-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+@keyframes finale-pop {
+  0% {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes crt-power-on {
+  0% {
+    transform: scaleY(0.04) scaleX(0.2);
+    opacity: 0;
+    filter: brightness(2.5);
+  }
+  45% {
+    transform: scaleY(0.06) scaleX(1.05);
+    opacity: 1;
+    filter: brightness(2);
+  }
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+@keyframes vault-wheel-unlock {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  70% {
+    transform: rotate(360deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes bunker-shake {
+  0%,
+  100% {
+    transform: scale(1.22) translate(0, 0);
+  }
+  20% {
+    transform: scale(1.22) translate(-8px, 6px);
+  }
+  40% {
+    transform: scale(1.22) translate(8px, -6px);
+  }
+  60% {
+    transform: scale(1.22) translate(-6px, -4px);
+  }
+  80% {
+    transform: scale(1.22) translate(6px, 4px);
+  }
+}
+@keyframes cs-letterbox-top {
+  0% {
+    transform: translateY(-100%);
+  }
+  10%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes cs-letterbox-bot {
+  0% {
+    transform: translateY(100%);
+  }
+  10%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes cs-progress-bar {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+@keyframes cs-film-weave {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(0.6px, -0.5px);
+  }
+  50% {
+    transform: translate(-0.5px, 0.6px);
+  }
+  75% {
+    transform: translate(0.4px, 0.4px);
+  }
+}
+@keyframes cs-tj-saved-1 {
+  0% {
+    transform: scale(1.06) translate(0, 8px);
+  }
+  18% {
+    transform: scale(1.1) translate(-3px, -2px);
+  }
+  38% {
+    transform: scale(1.18) translate(0, 0);
+  }
+  45%,
+  100% {
+    transform: scale(1.1) translate(0, 0);
+  }
+}
+@keyframes cs-tj-saved-2 {
+  0%,
+  54% {
+    clip-path: circle(0% at 50% 50%);
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  55% {
+    clip-path: circle(6% at 50% 50%);
+    opacity: 1;
+  }
+  72% {
+    clip-path: circle(100% at 50% 50%);
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  80%,
+  100% {
+    clip-path: circle(100% at 50% 50%);
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+@keyframes cs-hitstop-flash {
+  0%,
+  36% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.88;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cs-abort-pro {
+  0%,
+  36% {
+    transform: scale(3.4) rotate(-18deg);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(0.9) rotate(-7deg);
+    opacity: 1;
+  }
+  44%,
+  53% {
+    transform: scale(1) rotate(-7deg);
+    opacity: 1;
+  }
+  58%,
+  100% {
+    transform: scale(0.75) rotate(-7deg);
+    opacity: 0;
+  }
+}
+@keyframes cs-tj-doomed-1 {
+  0% {
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.22) translate(-2%, 3%);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+@keyframes cs-tj-doomed-2 {
+  0%,
+  35% {
+    transform: scale(0.85, 1.22) translate(0, 30px);
+    opacity: 0;
+  }
+  37% {
+    transform: scale(1.12, 0.92);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+@keyframes cs-nuke-flash {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 0.96;
+  }
+  54%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cs-boom-stamp {
+  0%,
+  36% {
+    transform: scale(3) rotate(12deg);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(0.92) rotate(5deg);
+    opacity: 1;
+  }
+  44%,
+  58% {
+    transform: scale(1) rotate(5deg);
+    opacity: 1;
+  }
+  65%,
+  100% {
+    transform: scale(0.85) rotate(5deg);
+    opacity: 0;
+  }
+}
+@keyframes tj-saved-1 {
+  0%,
+  10% {
+    transform: scale(1.04) translate(0, 4px);
+  }
+  44%,
+  100% {
+    transform: scale(1.08);
+  }
+}
+@keyframes tj-saved-2 {
+  0%,
+  52% {
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0;
+  }
+  54% {
+    clip-path: circle(12% at 50% 50%);
+    opacity: 1;
+  }
+  66%,
+  94% {
+    clip-path: circle(100% at 50% 50%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0;
+  }
+}
+@keyframes abort-slam {
+  0%,
+  34% {
+    transform: scale(2.4) rotate(-16deg);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1) rotate(-7deg);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tj-hitstop {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.75;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tj-doomed-1 {
+  0% {
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.2) translate(-2%, 3%);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tj-doomed-2 {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  38%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes boom-slam {
+  0%,
+  36% {
+    transform: scale(2.8) rotate(12deg);
+    opacity: 0;
+  }
+  41% {
+    transform: scale(1) rotate(5deg);
+    opacity: 1;
+  }
+  66%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tj-nuke-flash {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 0.9;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.crt-flicker {
+  animation: crt-flicker 2.2s infinite ease-in-out;
+}
+.idle-ring-pulse {
+  animation: idle-ring-pulse 2.2s infinite ease-out;
+}
+.hazard-pulse {
+  animation: hazard-pulse 0.7s infinite ease-in-out;
+}
+.mic-ripple {
+  animation: mic-ripple 1.1s infinite ease-out;
+}
+.ring-spin {
+  animation: ring-spin 2.4s linear infinite;
+}
+.finale-pop {
+  animation: finale-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.wave-1 {
+  animation: bar-bounce 0.45s infinite ease-in-out;
+  transform-origin: center;
+}
+.wave-2 {
+  animation: bar-bounce 0.45s infinite ease-in-out 0.12s;
+  transform-origin: center;
+}
+.wave-3 {
+  animation: bar-bounce 0.45s infinite ease-in-out 0.24s;
+  transform-origin: center;
+}
+.vp-bar-1 {
+  animation: bar-bounce 0.5s infinite ease-in-out;
+  transform-origin: bottom;
+}
+.vp-bar-2 {
+  animation: bar-bounce 0.5s infinite ease-in-out 0.1s;
+  transform-origin: bottom;
+}
+.vp-bar-3 {
+  animation: bar-bounce 0.5s infinite ease-in-out 0.2s;
+  transform-origin: bottom;
+}
+.vp-bar-4 {
+  animation: bar-bounce 0.5s infinite ease-in-out 0.3s;
+  transform-origin: bottom;
+}
+.vp-bar-5 {
+  animation: bar-bounce 0.5s infinite ease-in-out 0.15s;
+  transform-origin: bottom;
+}
+.crt-power-on {
+  animation: crt-power-on 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.vault-wheel-unlock {
+  animation: vault-wheel-unlock 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.bunker-shake {
+  animation: bunker-shake 0.45s linear 2;
+}
+.cs-lb-top {
+  animation: cs-letterbox-top 4.5s forwards cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cs-lb-bot {
+  animation: cs-letterbox-bot 4.5s forwards cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cs-progress {
+  animation: cs-progress-bar 4.5s linear forwards;
+}
+.cs-weave {
+  animation: cs-film-weave 0.18s steps(2) infinite;
+}
+.cs-tj-saved-1 {
+  animation: cs-tj-saved-1 4.5s forwards ease-in-out;
+}
+.cs-tj-saved-2 {
+  animation: cs-tj-saved-2 4.5s forwards cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cs-hitstop {
+  animation: cs-hitstop-flash 4.5s forwards linear;
+}
+.cs-abort-pro {
+  animation: cs-abort-pro 4.5s forwards cubic-bezier(0.2, 0, 0, 1);
+}
+.cs-tj-doomed-1 {
+  animation: cs-tj-doomed-1 4.5s forwards ease-in;
+}
+.cs-tj-doomed-2 {
+  animation: cs-tj-doomed-2 4.5s forwards cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cs-nuke-flash {
+  animation: cs-nuke-flash 4.5s forwards linear;
+}
+.cs-boom-stamp {
+  animation: cs-boom-stamp 4.5s forwards cubic-bezier(0.2, 0, 0, 1);
+}
+.tj-saved-1 {
+  animation: tj-saved-1 4.2s infinite ease-in-out;
+}
+.tj-saved-2 {
+  animation: tj-saved-2 4.2s infinite cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.anim-abort {
+  animation: abort-slam 4.2s infinite cubic-bezier(0.2, 0, 0, 1);
+}
+.tj-hitstop {
+  animation: tj-hitstop 4.2s infinite linear;
+}
+.tj-doomed-1 {
+  animation: tj-doomed-1 4.2s infinite ease-in;
+}
+.tj-doomed-2 {
+  animation: tj-doomed-2 4.2s infinite cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-boom {
+  animation: boom-slam 4.2s infinite cubic-bezier(0.2, 0, 0, 1);
+}
+.tj-nuke-flash {
+  animation: tj-nuke-flash 4.2s infinite linear;
+}

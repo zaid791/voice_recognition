@@ -79,11 +79,14 @@ python -m src.model.train                    # split → training → metrics
 
 ### Live demo (Bunker 7)
 
-Cartoon bunker UI: teammate voice → Earth saved; anyone else → cartoon doom finale.
-See `FRONTEND_BRIEF.md` and `demo_api/README.md`.
+Cartoon bunker UI: hold the mic for a **full 3 seconds** while speaking.
+Teammate voice (class 1) → Earth saved cutscene; anyone else → Earth doomed.
+Details: [`demo_api/README.md`](demo_api/README.md).
+
+Requires a trained checkpoint at `models/depth_4.pt` (or set `BUNKER_CHECKPOINT`).
 
 ```bash
-# terminal 1 — API (needs models/depth_4.pt or set BUNKER_CHECKPOINT)
+# terminal 1 — API
 source .venv/bin/activate
 uvicorn demo_api.main:app --reload --port 8000
 
@@ -91,7 +94,8 @@ uvicorn demo_api.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://127.0.0.1:5173 and allow the microphone.
+Open http://127.0.0.1:5173, allow the microphone, then **press and hold** the button for 3s.
+Health check: `curl -s http://127.0.0.1:8000/health`.
 
 Preprocessing options (experiments #1 and #2):
 
