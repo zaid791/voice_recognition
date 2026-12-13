@@ -45,7 +45,7 @@ src/
   model/          dataset, split, CNN, metrics, training
                   builder.py, blocks.py: config-driven CNNs (P3)
                   evaluate.py: scores, EER, threshold chosen on validation
-                  p4_experiments.py: P4 runner (#4, models for #8, #10)
+                  p4_experiments.py: P4 runner (#4, models for #8, #10, final model)
                   mc_dropout.py (#8), transfer.py (#10, ResNet18), robustness.py (noise / reverb)
 configs/
   architecture/   P3 architecture configs (YAML)
@@ -55,12 +55,12 @@ notebooks/
   02_training.ipynb   training, learning curves, metrics
   03_eda_dataset.ipynb        EDA of the Milestone 2 dataset
   04_model_exploration.ipynb  model-based exploration (hard samples, embeddings)
-  05_training_evaluation.ipynb  optimizers, threshold, MC dropout, transfer learning, noise / reverb
+  05_training_evaluation.ipynb  optimizers, threshold, MC dropout, transfer learning, final model, noise / reverb
   build_p2_notebooks.py       regenerates notebooks 03 and 04
   build_p4_notebook.py        builds and executes notebook 05
 results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
                   p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
-models/           trained networks (generated, not in git)
+models/           trained networks (generated, not in git) – except best.pt, the model of the demo
 ```
 
 ## How to run
@@ -93,16 +93,19 @@ python -m src.preprocessing.experiments             # all runs of #1 and #2 -> r
 Training and evaluation (P4, see `notebooks/05_training_evaluation.ipynb`):
 
 ```bash
-python -m src.model.train --config configs/architecture/depth_4.yaml \
-       --optimizer adamw --weight-decay 1e-2 --scheduler none --name best
+# final model (models/best.pt is in git; this re-trains it from scratch, ~10 min on CPU)
+python -m src.model.p4_experiments --group augment --only aug_noise_shift
+cp models/p4_aug_noise_shift.pt models/best.pt
 python -m src.model.evaluate models/best.pt          # metrics at 0.5 and at the validation EER threshold
 
 python -m src.model.p4_experiments --list            # runs of each group
 python -m src.model.p4_experiments --group optim     # #4  -> results/p4_experiments.csv
 python -m src.model.p4_experiments --group mcdropout # models with dropout for #8
 python -m src.model.p4_experiments --group transfer  # #10 (downloads ResNet18 weights, ~45 MB)
-python -m src.model.mc_dropout models/p4_mcd_dropout_01.pt     # -> results/p4_mc_dropout.csv
-python -m src.model.robustness models/p4_adamw_wd1e-2.pt       # -> results/p4_robustness.csv
+python -m src.model.p4_experiments --group augment   # final model candidates (augmentation)
+python -m src.model.mc_dropout models/p4_mcd_dropout_01.pt models/p4_mcd_dropout_025.pt   # -> results/p4_mc_dropout.csv
+python -m src.model.robustness models/p4_aug_noise_shift.pt models/p4_adamw_wd1e-2.pt \
+       models/p4_resnet18_finetune.pt models/p4_resnet18_scratch.pt                       # -> results/p4_robustness.csv
 python notebooks/build_p4_notebook.py                # rebuild + execute notebook 05
 ```
 
@@ -130,8 +133,8 @@ The notebooks in `notebooks/` are saved with all outputs and can be read without
 | Clips | mono, resample to **16 kHz**, remove silence (> 30 dB below the peak), peak normalization, cut into **3 s** clips (remainders < 1.5 s are dropped, longer ones padded) |
 | Spectrograms | log-mel, **64 mel bands**, window 1024 (64 ms), hop 256 (16 ms) → array **64 × 188** |
 | Split | **class 0 by speaker** (strangers in val/test are never seen in training), **class 1 by recording** within each allowed speaker (every allowed person in all parts, different sessions); ≈ 70 / 15 / 15 of the recordings, seed 42, built on `metadata.csv` so it is the same for all preprocessing variants (`src/model/split.py`) |
-| Model | config-driven CNN (P3, `configs/architecture`, see `P3_RESULTS.md`); best: `depth_4` (4 conv blocks 16–32–64–128, 0.8 M parameters). Baseline of Milestone 1: CNN from the PyTorch CIFAR10 tutorial |
-| Training | AdamW (lr 0.001, weight decay 0.01), batch 16, 30 epochs, class-weighted cross-entropy; the epoch with the best validation macro F1 is saved |
+| Model | config-driven CNN (P3, `configs/architecture`, see `P3_RESULTS.md`); final: `depth_4_dropout_01` (4 conv blocks 16–32–64–128, dropout 0.1, 0.8 M parameters), saved as `models/best.pt`. Baseline of Milestone 1: CNN from the PyTorch CIFAR10 tutorial |
+| Training | Adam (lr 0.001), batch 16, 30 epochs, class-weighted cross-entropy, augmentation of the training set with white noise (10–30 dB SNR) and time shift; the epoch with the best validation macro F1 is saved |
 | Decision | accept if p(allowed) ≥ threshold; threshold = EER point of the validation set (`src/model/evaluate.py`) |
 
 ## Metrics
@@ -179,31 +182,50 @@ Milestone 1 results (77 recordings, old labels) are kept in `notebooks/02_traini
 
 ## Results (P4: training & evaluation)
 
-Architecture `depth_4`, 30 epochs per run, metrics on the test set at the validation EER threshold.
-Details, plots and findings: `notebooks/05_training_evaluation.ipynb`.
+All P4 runs use the **final split** (965 recordings, data frozen in PR #29), 30 epochs, metrics on the
+test set at the validation EER threshold. Details, plots and findings: `notebooks/05_training_evaluation.ipynb`.
 
 | Run | val EER | test EER | test macro F1 | test FAR | test FRR |
 |---|---|---|---|---|---|
-| `adamw_wd1e-2` – AdamW, weight decay 1e-2 (**best**) | **0.030** | 0.042 | 0.945 | 0.027 | 0.069 |
-| `adam` – Adam, lr 1e-3 (reference) | 0.044 | 0.037 | 0.962 | 0.015 | 0.060 |
-| `adam_step` / `adam_plateau` / `adam_cosine` | 0.045 / 0.045 / 0.055 | 0.051 / 0.052 / 0.060 | 0.947 / 0.933 / 0.921 | | |
-| `sgd_lr1e-3` – SGD, momentum 0.9 | 0.086 | 0.120 | 0.857 | 0.076 | 0.172 |
-| `sgd_lr1e-2` – SGD, lr 1e-2 | 0.499 | 0.500 | 0.165 | 1.000 | 0.000 (diverged) |
-| `resnet18_finetune` – pretrained, all layers | 0.037 | 0.034 | 0.902 | 0.087 | 0.000 |
-| `resnet18_scratch` – same network, random init | 0.020 | 0.063 | 0.908 | 0.066 | 0.052 |
-| `resnet18_frozen` – pretrained, last layer only | 0.059 | 0.155 | 0.789 | 0.146 | 0.181 |
+| **`aug_noise_shift`** – `depth_4` + dropout 0.1, noise + shift augmentation (**final model, `models/best.pt`**) | 0.045 | **0.074** | **0.879** | 0.094 | 0.047 |
+| `aug_shift_specaug` – same, shift + SpecAugment | 0.040 | 0.100 | 0.857 | 0.104 | 0.087 |
+| `mcd_dropout_01` – same network, no augmentation | 0.066 | 0.081 | 0.830 | 0.149 | 0.040 |
+| `adam_cosine` – `depth_4`, Adam + cosine schedule (best of #4) | 0.067 | 0.120 | 0.805 | 0.168 | 0.067 |
+| `adam` / `adamw_wd1e-2` – `depth_4`, Adam / AdamW wd 1e-2 | 0.081 / 0.092 | 0.112 / 0.126 | 0.785 / 0.786 | | |
+| `sgd_lr1e-3` – SGD, momentum 0.9 | 0.089 | 0.123 | 0.726 | 0.272 | 0.053 |
+| `sgd_lr1e-2` – SGD, lr 1e-2 | 0.506 | 0.500 | 0.162 | (diverged) | |
+| `resnet18_finetune` – ImageNet-pretrained, all layers (reference, not trained from scratch) | 0.010 | 0.035 | 0.914 | 0.072 | 0.007 |
+| `resnet18_scratch` – same network, random init | 0.030 | 0.087 | 0.871 | 0.097 | 0.060 |
+| `resnet18_frozen` – pretrained, last layer only | 0.133 | 0.126 | 0.756 | 0.227 | 0.067 |
 
-- **#4:** AdamW and Adam are about equal; schedules change little; SGD is worse and with lr 1e-2 the network collapsed to a constant output (roadblock, see notebook 05).
-- **#10:** pretraining gives no clear gain – fine-tuned ResNet18 ≈ ResNet18 from scratch ≈ our CNN (14× fewer parameters); frozen ImageNet features are clearly worse.
-- **#8 MC dropout** (`depth_4`, dropout 0.1, 30 passes): entropy separates wrong from correct test decisions with AUROC 0.93; not deciding the 15 % most uncertain clips lowers the test error from 10.7 % to 3.2 %.
-- **Noise and reverberation** (`adamw_wd1e-2`): noise makes the model reject allowed people (FRR 0.07 → 0.72 at white noise 10 dB); reverberation makes it accept strangers (FAR 0.03 → 0.31 at RT60 1 s).
+- **Final split is harder than the earlier one** (plain CNN: test EER ≈ 0.04 → 0.12): the new not-allowed
+  speakers are recorded like the allowed ones, so the network can no longer use the recording channel.
+- **#4:** Adam variants are within noise; weight decay gives no gain; SGD is worse and with lr 1e-2 the network
+  collapsed to a constant output (roadblock, dead ReLUs, see notebook 05).
+- **#8 MC dropout:** entropy separates wrong from correct test decisions (AUROC 0.92); asking the 15 % most
+  uncertain clips to repeat lowers the test error from 13.8 % to 5.9 %.
+- **#10:** pretraining clearly helps on the final split (fine-tuned 0.035 vs. same ResNet18 from scratch 0.087),
+  but the task requires a network trained from scratch, so it is a reference only.
+- **Final model** (chosen on validation): noise + shift augmentation; errors are on the people with the least
+  training audio (test FRR Victor 0.17, Ulyana 0.10, others ≤ 0.07) and on strangers recorded like the allowed
+  people (FAR 0.16 vs. 0.03 for the public dataset).
+- **Noise and reverberation:** the final model is the most robust to white noise (EER 0.106 at 10 dB vs.
+  0.21 for the CNN without augmentation and 0.30–0.38 for ResNet18); reverberation (RT60 ≥ 0.6 s) raises FAR to
+  ≈ 0.3 for every model.
 
 ## Known limitations
 
-- **Class imbalance:** 117 allowed vs. 821 not-allowed recordings (≈ 1 : 7), handled with a class-weighted loss.
-- **Uneven allowed speakers:** Damian has 51 recordings, Victor only 7 and Mohammed 8, so FRR should also be checked per speaker.
-- **Possible channel shortcut:** ~90 % of class 0 comes from a public dataset (clean read speech), class 1 only from own recordings;
-  the model may learn the recording source instead of the voice (checked in `notebooks/04_model_exploration.ipynb`).
-- **Short recordings:** with 3 s clips, 16 recordings are too short after silence removal and produce no clip (50 with 5 s clips).
-- **Overfitting:** train F1 ≈ 1.0 in almost every run; weight decay and dropout help only a little.
-- **Not robust to noise / reverberation:** the model was trained on clean recordings only (see P4 results).
+- **Class imbalance:** 121 allowed vs. 844 not-allowed recordings (49 vs. 233 min, ≈ 1 : 5), handled with a class-weighted loss.
+- **Uneven allowed speakers:** Damian has 51 recordings, Victor only 8; the final model makes most of its rejection errors on
+  the people with the least training audio (Victor, Ulyana), see notebook 05.
+- **Channel shortcut (reduced, not gone):** 68 % of the class-0 audio comes from a public dataset (clean read speech).
+  The final data adds 75 min of strangers recorded like the allowed people; the model rejects the public-dataset strangers
+  almost always (test FAR 0.03) but accepts 16 % of the clips of strangers recorded on phones / in videos.
+- **Small validation set:** 89 allowed clips (half of them from one person), so one clip = 1.1 % FRR; the threshold chosen on
+  validation transfers imperfectly to test, and differences of 1–2 points between models are within noise.
+- **Short recordings:** with 3 s clips, 16 recordings are too short after silence removal and produce no clip.
+- **Overfitting:** train F1 ≈ 0.99 against ≈ 0.88 on test; dropout and augmentation reduce the gap but do not close it.
+- **Reverberation:** no model saw reverberant speech in training; in a reverberant room (RT60 ≥ 0.6 s) about 30 % of
+  strangers' clips are accepted (see P4 results).
+- **Experiments of P2 / P3** were run on the previous version of the split (before the last recordings); the final
+  models of P4 were re-trained and evaluated on the final split.
