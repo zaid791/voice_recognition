@@ -1,0 +1,42 @@
+% Report - Voice Intercom (IML 2026/27). Max 10 pages incl. figures and tables.
+% Build:  cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Each section is in its own file in sections/ - edit only your own file to avoid merge conflicts.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{subcaption}
+\usepackage[font=small]{caption}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+% \todo{...} marks unfinished places (red in the PDF); remove all before submission
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Voice Intercom: Speaker Recognition with\\Convolutional Neural Networks on Spectrograms}
+\author{Team: Victor Diez, Iñigo De Los Santos, Ulyana Frolova, Mohammed Shaikh, Damian Scharmach \\ Introduction to Machine Learning 2026/27}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00_abstract}
+\end{abstract}
+
+\input{sections/01_introduction}   % P5
+\input{sections/02_data}           % P1
+\input{sections/03_preprocessing}  % P2
+\input{sections/04_architectures}  % P3
+\input{sections/05_training}       % P4
+\input{sections/06_final_model}    % P5
+\input{sections/07_conclusions}    % everyone + P5
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

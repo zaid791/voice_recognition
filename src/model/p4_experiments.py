@@ -55,6 +55,15 @@ GROUPS = {
         "resnet18_finetune": dict(arch="transfer/resnet18_finetune", lr=1e-4),
         "resnet18_scratch":  dict(arch="transfer/resnet18_scratch", lr=1e-3),
     },
+    # final model: best CNN so far (depth_4 + dropout 0.1) trained with the
+    # augmentations of P2 (#1); on the final split class-0 recordings from the
+    # same channels as class 1 make the task harder, augmentation should help
+    # the model generalise to new voices and to the live microphone.
+    "augment": {
+        "aug_shift":         dict(arch="depth_4_dropout_01", augment="shift"),
+        "aug_shift_specaug": dict(arch="depth_4_dropout_01", augment="shift,specaug"),
+        "aug_noise_shift":   dict(arch="depth_4_dropout_01", augment="noise,shift"),
+    },
 }
 
 COLUMNS = ["group", "run", "arch", "optimizer", "lr", "momentum", "weight_decay", "scheduler",

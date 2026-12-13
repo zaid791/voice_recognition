@@ -4,7 +4,10 @@ The notebook only reads results and trained models, it does not train:
     python -m src.model.p4_experiments --group optim        # technique #4
     python -m src.model.p4_experiments --group mcdropout    # models for #8
     python -m src.model.p4_experiments --group transfer     # technique #10
-    python -m src.model.robustness models/p4_<best>.pt models/p4_resnet18_finetune.pt
+    python -m src.model.p4_experiments --group augment      # final model (augmentation)
+    python -m src.model.mc_dropout models/p4_mcd_dropout_01.pt models/p4_mcd_dropout_025.pt
+    python -m src.model.robustness models/p4_aug_noise_shift.pt models/p4_adamw_wd1e-2.pt \
+        models/p4_resnet18_finetune.pt models/p4_resnet18_scratch.pt
     python notebooks/build_p4_notebook.py                   # build + execute
 """
 from pathlib import Path
@@ -55,9 +58,11 @@ This notebook documents the P4 part of the project:
 2. **Metrics and the decision threshold** – EER, FAR/FRR curves, threshold chosen on validation
 3. **#8 – Monte Carlo dropout** for uncertainty
 4. **#10 – transfer learning** (ImageNet-pretrained ResNet18) vs. our CNN
-5. **Test scenarios with noise and reverberation**
+5. **Final model** – best CNN trained with data augmentation; metrics on train / val / test, FRR per person
+6. **Test scenarios with noise and reverberation**
 
-Common setup of every run: 3 s clips, silence removed, per-clip normalization, no augmentation,
+All runs use the **final split** (965 recordings, data frozen in PR #29).
+Common setup of every run: 3 s clips, silence removed, per-clip normalization, no augmentation (except section 5),
 speaker/session split from `data/splits`, seed 42, **30 epochs for every run**, the epoch with the
 best validation macro F1 is kept. Architecture: `depth_4` (best model of P3) unless stated otherwise.
 
@@ -178,11 +183,48 @@ ax[1].set(title="validation macro F1", xlabel="epoch", ylim=(0.4, 1.01)); ax[1].
 plt.tight_layout(); plt.show()"""),
     md("{{TRANSFER_FINDINGS}}"),
 
-    md("""## 5. Test scenarios: noise and reverberation
+    md("""## 5. Final model: CNN + data augmentation
+
+On the final split the plain CNNs of sections 1–3 reach only test EER 0.08–0.13 (see findings of
+section 1). The best CNN architecture with dropout 0.1 (`depth_4_dropout_01`) is therefore trained again with
+the augmentations of P2 (#1, training set only): `shift` (circular time shift), `shift,specaug`
+(+ SpecAugment masks) and `noise,shift` (+ white noise at 10–30 dB SNR). Compared with the same
+network without augmentation (`mcd_dropout_01`) and with ResNet18 from scratch.
+
+**Choice of the demo model** (on validation only): the task requires a network trained from scratch, so the
+pretrained ResNet18 is not eligible."""),
+    code("""cmp = pd.concat([table("augment"), table("mcdropout").loc[["mcd_dropout_01"]],
+                 table("transfer").loc[["resnet18_scratch"]]]).sort_values("val EER")
+cmp"""),
+    code("""FINAL = "aug_noise_shift"   # = models/best.pt, the model of the demo
+model_f, ckpt_f = load_checkpoint(f"models/p4_{FINAL}.pt")
+ds_f = eval_datasets(ckpt_f)
+scores_f = scores_for(model_f, ds_f)
+rep_f, thr_f = threshold_report(scores_f)
+print(f"final model: {FINAL}   validation EER threshold: {thr_f:.3f}")
+rep_f.astype(float).round(3)"""),
+    code("""# FRR per allowed person and FAR per source of the strangers, at the validation EER threshold
+rows = []
+for part in ("val", "test"):
+    y, p = scores_f[part]
+    clips = ds_f[part].index.reset_index(drop=True).assign(y=y, accepted=(p >= thr_f).astype(int))
+    for spk, g in clips[clips["y"] == 1].groupby("speaker_id"):
+        rows.append({"part": part, "group": f"allowed: {spk}", "clips": len(g), "error": 1 - g["accepted"].mean()})
+    c0 = clips[clips["y"] == 0]
+    src = np.where(c0["speaker_id"].astype(str).str.isdigit(), "public dataset", "own recordings / videos")
+    for s_, g in c0.groupby(src):
+        rows.append({"part": part, "group": f"strangers: {s_}", "clips": len(g), "error": g["accepted"].mean()})
+per = pd.DataFrame(rows).pivot(index="group", columns="part", values=["clips", "error"])
+per.columns = [f"{p} {m}" for m, p in per.columns]
+per[["val clips", "val error", "test clips", "test error"]].round(3)"""),
+    md("{{FINAL_FINDINGS}}"),
+
+    md("""## 6. Test scenarios: noise and reverberation
 
 The clean **test** clips are corrupted (white / pink noise, babble of other speakers, echo, synthetic
 room reverberation, `src/model/robustness.py`), turned into spectrograms again and classified with the
-threshold chosen on the clean validation set. The models never saw these corruptions in training."""),
+threshold chosen on the clean validation set. Only the final model (`aug_noise_shift`) saw white
+noise during training; none of the models saw reverberation or babble."""),
     code("""rob = pd.read_csv("results/p4_robustness.csv")
 rob.pivot(index="scenario", columns="model", values=["FAR", "FRR", "EER"]).loc[rob["scenario"].unique()].round(3)"""),
     code("""models_r = rob["model"].unique()
@@ -199,95 +241,123 @@ ax[0][0].legend(); plt.tight_layout(); plt.show()"""),
     md("{{SUMMARY}}"),
 ]
 
-# Findings, written after the experiments (numbers from results/p4_*.csv).
-# Validation has 89 allowed / 487 not-allowed clips, so one allowed clip = 1.1 % FRR:
+# Findings, written after the experiments (numbers from results/p4_*.csv, final split).
+# Validation has 89 allowed / 826 not-allowed clips, so one allowed clip = 1.1 % FRR:
 # differences of 1-2 percentage points between runs are within noise.
 FINDINGS = {
     "OPTIM_FINDINGS": """**Findings (#4)**
 
-- **AdamW with decoupled weight decay 1e-2 has the lowest validation EER (0.030)**; on test:
-  EER 0.042, macro F1 0.945, FAR 0.027, FRR 0.069. It is used as the best model below.
-- Plain Adam is practically as good (val EER 0.044, test EER 0.037). Step and plateau schedules
-  change little; cosine annealing peaks early (best epoch 7) and is slightly worse.
-- L2 weight decay 1e-4 inside Adam is worse on validation but better on test – an inconsistent
-  difference of a few clips, i.e. noise.
-- **SGD is clearly worse.** With lr 1e-3 it converges slowly (best epoch 28 of 30, val EER 0.086).
-  With lr 1e-2 training **diverged** (see roadblock below).
-- Every run reaches train F1 = 1.0: the network still overfits; weight decay helps only a little.
+- **On the final split all plain CNNs are clearly weaker than on the earlier split** (val EER
+  0.067–0.092, test EER 0.11–0.15; earlier ≈ 0.03–0.05). The final data adds 72 min of not-allowed
+  speakers recorded like the allowed ones (phones, voice messages, interviews), so the network can no
+  longer separate the classes by recording channel – the task became harder and the numbers more honest.
+- **Adam with cosine annealing has the lowest validation EER (0.067**; test EER 0.120, F1 0.805).
+  Plain Adam, step and plateau schedules are within 1–2 clips of it. `adam_step` and `adam_plateau`
+  are identical: their best epoch (6) comes before the first learning-rate change.
+- **Weight decay does not help here**: L2 1e-4 in Adam (val EER 0.082) and AdamW 1e-2 (0.092) are not
+  better than plain Adam (0.081).
+- **SGD is worse.** With lr 1e-3 it reaches val EER 0.089 but accepts many strangers on test
+  (FAR 0.27). With lr 1e-2 training **diverged** again (see roadblock below).
+- Train F1 is 0.95–0.99 against val F1 ≈ 0.80–0.85: the network overfits; regularisation through
+  dropout and data augmentation (sections 3 and 5) helps more than the optimizer.
 
-**Roadblock: SGD with lr 1e-2 collapsed to a constant output.** The first epoch had a training loss
-of 4.6 (≈ 0.7 for a random guess), after that the loss stayed at 0.69 = ln 2 and the network
-predicted the same class for every clip, alternating between "everyone allowed" and "nobody allowed"
-from epoch to epoch. Suspected cause: `depth_4` has no batch normalization and He initialization, so
-the first large SGD steps (lr 1e-2 with momentum 0.9 → effective step ~0.1) push most ReLUs into the
-negative range; they output 0 and get no gradient any more ("dead ReLUs"), so only the bias of the
-last layer learns. Adam normalizes the step of every parameter and does not have this problem;
-SGD with lr 1e-3 trains normally.""",
+**Roadblock: SGD with lr 1e-2 collapsed to a constant output.** After the first epoch the loss stayed
+at 0.69 = ln 2 and the network predicted the same class for every clip (val EER 0.5). Suspected
+cause: `depth_4` has no batch normalization, so the first large SGD steps (lr 1e-2 with momentum 0.9
+→ effective step ~0.1) push most ReLUs into the negative range; they output 0 and get no gradient any
+more ("dead ReLUs"), so only the bias of the last layer learns. Adam normalizes the step of every
+parameter and does not have this problem; SGD with lr 1e-3 trains normally. The same collapse
+happened on both versions of the split.""",
 
     "THRESHOLD_FINDINGS": """**Findings (threshold)**
 
-- With `argmax` FAR and FRR are often far apart (e.g. `adamw_wd1e-2`: FAR 0.057 / FRR 0.017 on
-  test). The validation EER threshold moves them closer together, as the project asks for.
-- The EER thresholds of the runs vary a lot (0.26 to 0.97): the scores of the networks are **not
+- The EER thresholds of the runs vary a lot (0.006 to 0.61): the scores of the networks are **not
   calibrated** probabilities, so a fixed 0.5 is an arbitrary choice.
-- A threshold chosen on validation does not transfer perfectly to test (test FAR and FRR are not
-  exactly equal), because validation is small and contains other strangers than test.
+- The validation EER threshold makes FAR = FRR on validation, but it **does not transfer perfectly to
+  test**. For the best run of section 1 it is very low (0.013): half of the allowed validation clips
+  come from one person (Ulyana, 45 of 89) whose validation recordings are hard, so the threshold is
+  pushed down to accept her – and on test more strangers are accepted (FAR 0.17, FRR 0.07).
+  Validation is small; a model whose scores are better separated (section 5) gets a sensible threshold.
 - For a door, FAR (a stranger gets in) is arguably worse than FRR (an allowed person repeats the
   phrase). The FAR/FRR curve shows the price: moving the threshold up lowers FAR at the cost of FRR.""",
 
     "MC_FINDINGS": """**Findings (#8)**
 
-- **Wrong decisions are much more uncertain.** Entropy of the MC prediction separates wrong from
-  correct test clips with AUROC 0.93 (dropout 0.1) and 0.75 (dropout 0.25); mean entropy of wrong
-  clips is 2–3× higher than of correct ones. Standard deviation and mutual information work too,
-  entropy is the most reliable.
-- **Rejecting uncertain clips:** with dropout 0.1, leaving the 15 % most uncertain test clips
-  undecided (the intercom asks to repeat) lowers the error from 10.7 % to 3.2 % (FAR 0.11 → 0.02).
-- Averaging 30 passes instead of one deterministic pass improves dropout 0.25 on test (EER
-  0.046 → 0.044, F1 0.886 → 0.934) but not dropout 0.1 – no consistent gain.
-- **The dropout runs of P3 were too short.** With 30 epochs instead of 5, dropout 0.25 reaches test
-  F1 0.926 (P3: 0.558); dropout converges more slowly but does not hurt. Neither dropout model beats
-  the best model without dropout (`adamw_wd1e-2`).""",
+- **Dropout helps on the final split**: `depth_4` with dropout 0.1 has val EER 0.066 / test EER 0.081,
+  without dropout (Adam, section 1) 0.081 / 0.112; dropout 0.25 reaches the lowest validation EER of
+  all plain CNNs (0.042). With 30 epochs dropout does not hurt (P3 had only 5 epochs and concluded it does).
+- **Wrong decisions are much more uncertain.** Predictive entropy separates wrong from correct test
+  clips with AUROC 0.92 (dropout 0.1) and 0.91 (dropout 0.25); wrong clips have 3–5× higher entropy.
+  Standard deviation and mutual information work similarly.
+- **Rejecting uncertain clips** (the intercom asks the speaker to repeat), with the dropout-0.25 model
+  (lower MC validation EER): leaving the 15 % most uncertain test clips undecided lowers the error
+  from 13.8 % to 5.9 %, 25 % undecided → 3.3 %.
+  This is the most effective single measure against errors that we found.
+- Averaging 30 passes instead of one deterministic pass does **not** improve the metrics (test EER
+  0.081 → 0.093 and 0.113 → 0.124); MC dropout is useful for the uncertainty, not for accuracy.""",
 
     "TRANSFER_FINDINGS": """**Findings (#10)**
 
-- **Pretraining does not clearly help.** The fine-tuned ResNet18 (test EER 0.034, FRR 0.000,
-  FAR 0.087) is comparable to our CNN, and the same ResNet18 trained from scratch has an even lower
-  validation EER (0.020) but a worse test EER (0.063). Differences are within a few clips.
-- **Frozen ImageNet features are clearly worse** (test EER 0.155, F1 0.789): filters learned on
-  photos do not describe voices well without adapting them to spectrograms.
-- Cost: ResNet18 has 11.2 M parameters (our `depth_4`: 0.8 M) and one epoch takes ~6× longer on CPU.
-- Conclusion: our small CNN trained from scratch is as good as a pretrained ResNet18 and much
-  cheaper, so it stays the model for the demo.""",
+- **On the final split pretraining clearly helps.** The fine-tuned ImageNet ResNet18 is the best
+  model of the whole project: val EER 0.010, test EER 0.035, test F1 0.914 (0.943 at argmax),
+  FAR 0.072, FRR 0.007. The same network trained from scratch reaches only test EER 0.087, so the gain
+  comes from the pretrained weights, not from the bigger network. (On the earlier, easier split the
+  three were about equal.)
+- **Frozen ImageNet features are clearly worse** (val EER 0.133): filters learned on photos do not
+  describe voices without adapting them to spectrograms.
+- Cost: ResNet18 has 11.2 M parameters (our `depth_4`: 0.8 M), one epoch takes ~6× longer on CPU.
+- The task requires networks **trained from scratch**, so the pretrained ResNet18 is a reference only
+  and is not used in the demo; it is also much less robust to noise (section 6).""",
+
+    "FINAL_FINDINGS": """**Findings (final model)**
+
+- **Augmentation with noise and time shift is the best CNN**: val EER 0.045 against 0.066 for the
+  same network without augmentation; on test EER 0.074 (vs. 0.081), macro F1 0.879 (0.900 at argmax),
+  FAR 0.094, FRR 0.047. Time shift alone does not help (val EER 0.062, test 0.118); shift + SpecAugment
+  has the lowest validation EER (0.040) but a worse test EER (0.100).
+- **Choice of the demo model** (made on validation only): the three best from-scratch models are
+  within 0.030–0.045 val EER, i.e. 1–2 allowed clips. Among them `aug_noise_shift` was chosen because
+  an intercom works in noise and it is the only one trained with noise, and it is 14× smaller than
+  ResNet18. Section 6 confirms the choice: it is by far the most robust model under white noise.
+- Train / val / test: see the table above – the metrics are reported on all three parts as the task
+  requires; train macro F1 ≈ 0.99, so there is still a gap to validation / test (≈ 0.88–0.90).
+- **Per person** (table above): Damian, Inigo and Mohammed (≈ 7 min of training audio each) are never
+  rejected; the errors are on the people with the least training audio – Victor (test FRR 0.17,
+  3.7 min in train) and Ulyana (0.10, 3.2 min). More recordings of them would help most.
+- **The recording channel still matters**: strangers from the public dataset are almost never accepted
+  (test FAR 0.03), strangers recorded like the allowed people (own recordings, voice messages, videos)
+  in 16 % of the clips. Nearly all remaining false acceptances come from them – the hard, realistic case.
+- Saved as **`models/best.pt`** (copy of `models/p4_aug_noise_shift.pt`) for the demo.""",
 
     "ROBUST_FINDINGS": """**Findings (noise and reverberation)**
 
-- **Noise makes our CNN reject allowed people**: FRR rises from 0.07 (clean) to 0.72 at white noise
-  10 dB and 0.93 at 0 dB, while FAR goes to 0. The EER stays around 0.11–0.17, so the scores still
-  rank speakers reasonably – noise mainly **shifts all scores down**, and the clean threshold is
-  then too strict.
-- **Reverberation makes it accept strangers**: FAR rises from 0.03 to 0.24 (RT60 0.6 s) and 0.31
-  (1.0 s). For a door this is the more dangerous failure.
-- Babble (other people talking) at 10 dB is handled best (FRR 0.19, FAR 0.05).
-- **The fine-tuned ResNet18 fails the other way round under noise**: FAR rises to 0.73 at white
-  noise 0 dB – strangers would be let in. Its EER under noise (0.27–0.36) is also much worse than
-  ours, so the pretrained network is less robust although it is equally good on clean data.
-- Possible remedies (not done here): noise / reverb augmentation during training (P2 has `noise`),
-  recording training data in more rooms, or adapting the threshold to the measured noise level.""",
+- **Noise augmentation makes the final model by far the most robust to noise**: at white noise
+  10 dB its EER is 0.106 (FAR 0.09, FRR 0.15) against 0.214 for the same type of CNN without
+  augmentation and 0.30–0.38 for both ResNet18s; at 0 dB 0.186 vs. 0.24–0.47.
+- Without augmentation the CNN reacts to noise by **accepting strangers** (FAR 0.20 → 0.28); the
+  ResNet18s react by **rejecting allowed people** (FRR 0.01 → 0.56 fine-tuned, 0.06 → 0.63 scratch at
+  white 10 dB) – the pretrained network is the best on clean data but the worst under noise.
+- **Reverberation makes every model accept strangers**: FAR 0.29–0.34 at RT60 1.0 s for all four
+  models. None of them saw reverberation in training; this is the main remaining weakness for a real
+  hallway (remedy: reverb augmentation or recordings in more rooms).
+- **Babble** (other people talking) is the hardest noise for the final model (FAR 0.22 at 10 dB):
+  the noise contains voices, which the model was not trained to ignore. Pink noise at 10 dB raises its
+  FRR to 0.50 – augmentation with white noise only partly transfers to other noise colours.""",
 
     "SUMMARY": """## Summary
 
-| technique | result |
+| technique | result (final split, test set, threshold = validation EER point) |
 |---|---|
-| #4 optimizers / schedule / weight decay | AdamW + weight decay 1e-2 best on validation (val EER 0.030, test EER 0.042); Adam about equal; SGD worse, lr 1e-2 diverged |
-| threshold | validation EER threshold instead of argmax: FAR and FRR closer together |
-| #8 MC dropout | uncertainty finds wrong decisions (AUROC up to 0.93); not deciding the 15 % most uncertain clips cuts the error from 10.7 % to 3.2 % |
-| #10 transfer learning | fine-tuned ResNet18 ≈ our CNN, frozen clearly worse, ResNet18 from scratch as good → pretraining gives no clear gain |
-| noise / reverb | noise → allowed people rejected (FRR ↑); reverb → strangers accepted (FAR ↑) |
+| #4 optimizers / schedule / weight decay | Adam variants within noise (best: cosine, val EER 0.067); weight decay no gain; SGD worse, lr 1e-2 diverged (dead ReLUs) |
+| threshold | scores not calibrated (EER thresholds 0.006–0.61); validation threshold transfers imperfectly to test |
+| #8 MC dropout | dropout helps (val EER 0.081 → 0.066); entropy finds wrong decisions (AUROC 0.92); asking the 15 % most uncertain to repeat cuts the error 13.8 % → 5.9 % |
+| #10 transfer learning | fine-tuned ResNet18 best overall (test EER 0.035), clearly better than the same net from scratch (0.087); frozen worst; not allowed for the demo |
+| final model | `depth_4` + dropout 0.1 + noise & shift augmentation: test EER 0.074, F1 0.879, FAR 0.094, FRR 0.047 |
+| noise / reverb | noise augmentation → most robust model under noise; reverberation still raises FAR to ≈ 0.3 for every model |
 
-**Model for the demo:** `models/p4_adamw_wd1e-2.pt` (`depth_4`, AdamW, weight decay 1e-2), threshold
-= validation EER threshold, optionally MC dropout from `mcd_dropout_01` to ask for a repetition when
-the model is unsure.""",
+**Model for the demo:** `models/best.pt` (= `p4_aug_noise_shift`, `depth_4_dropout_01` trained with
+`noise,shift`), threshold = validation EER threshold stored with the results; MC dropout (the model has
+dropout 0.1) can be used to ask for a repetition when the model is unsure.""",
 }
 
 

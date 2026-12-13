@@ -1,0 +1,17 @@
+% Owner: P5. Budget: ~0.5 page.
+\section{Introduction}\label{sec:intro}
+
+A voice-controlled intercom must solve a binary speaker verification task: granting access to a small group of \emph{allowed} speakers (class~1) while rejecting any other \emph{not-allowed} person (class~0) based solely on a short voice recording.
+Following the project specification, we convert raw audio waveforms into 2D time--frequency spectrograms and train convolutional neural networks (CNNs) from scratch on these representations, allowing standard 2D convolutions to capture speaker-specific pitch, formant, and spectral patterns.
+
+Because class~0 is much larger than class~1 in practice, plain accuracy is misleading.
+We therefore evaluate all models separately on training, validation, and test splits using four metrics:
+\begin{itemize}
+  \item \textbf{FAR (False Acceptance Rate):} fraction of not-allowed clips wrongly admitted.
+  \item \textbf{FRR (False Rejection Rate):} fraction of allowed clips wrongly rejected.
+  \item \textbf{EER (Equal Error Rate):} the operating point where $\text{FAR} = \text{FRR}$, used on the validation set to select the decision threshold and rank models.
+  \item \textbf{Macro F1:} the unweighted mean F1 score across both classes, giving equal importance to the minority allowed class.
+\end{itemize}
+For a security-oriented intercom, a false acceptance (high FAR) is the worse error because it grants access to an unauthorised stranger, whereas a false rejection (FRR) only inconveniences a known user by requiring another attempt; nonetheless, a usable system must keep both errors low.
+
+The rest of the report is organised as follows: Section~\ref{sec:data} describes dataset collection and the speaker/session split; Section~3 covers audio preprocessing and data augmentation; Section~4 compares CNN architectures; Section~\ref{sec:training} presents training experiments, uncertainty estimation, transfer learning, and noise robustness; and Sections~6 and~7 summarise the final model, roadblocks, and conclusions.
