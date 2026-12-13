@@ -48,7 +48,11 @@ MODEL = Path("models/best.pt")
 CALIBRATION = Path("models/best.json")
 PASSES = 30
 REPEAT_FRACTION = 0.10  # share of validation clips closest to the threshold -> "please repeat"
-MIN_PEAK = 0.01         # quieter than this (full scale = 1) -> nothing was said
+VOICE_DB = -45          # a 64 ms frame louder than this (dBFS, before normalization) counts as voice
+MIN_VOICE_SEC = 1.0     # less voice than this -> "NO SPEECH"
+# Why an absolute level: silence removal (as in training) is relative to the loudest part of the
+# recording, so in a silent recording the room noise was kept, normalized to full scale and the
+# network (which never saw pure noise) admitted it. Laptop mic: silence < -55 dBFS, speech -40..-20.
 
 
 @dataclass
@@ -78,6 +82,12 @@ class Decision:
                 f"{self.speech_sec:.1f} s of speech)")
 
 
+def voice_seconds(y: np.ndarray) -> float:
+    """Seconds of 16 kHz audio whose frame RMS is above ``VOICE_DB`` (absolute level)."""
+    rms = librosa.feature.rms(y=y, frame_length=1024, hop_length=256)[0]
+    return float(np.sum(20 * np.log10(rms + 1e-10) > VOICE_DB) * 256 / SR)
+
+
 class Intercom:
     """The best model + its validation-calibrated thresholds."""
 
@@ -97,7 +107,7 @@ class Intercom:
             y = y.mean(axis=1)  # mono
         if sr != SR:
             y = librosa.resample(y, orig_sr=sr, target_sr=SR)
-        if np.max(np.abs(y)) < MIN_PEAK:
+        if voice_seconds(y) < MIN_VOICE_SEC:
             return np.zeros((0, 1, 64, 188), np.float32), 0.0
         y = remove_silence(y)
         speech_sec = len(y) / SR
