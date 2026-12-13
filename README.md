@@ -83,7 +83,7 @@ Cartoon bunker UI: hold the mic for a **full 3 seconds** while speaking.
 Teammate voice (class 1) → Earth saved cutscene; anyone else → Earth doomed.
 Details: [`demo_api/README.md`](demo_api/README.md).
 
-Requires a trained checkpoint at `models/depth_4.pt` (or set `BUNKER_CHECKPOINT`).
+Requires `models/best.pt` (in git; or set `BUNKER_CHECKPOINT`).
 
 ```bash
 # terminal 1 — API

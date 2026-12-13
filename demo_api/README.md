@@ -10,11 +10,12 @@ From the repository root:
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# ensure a checkpoint exists (example)
-python -m src.model.train --config configs/architecture/depth_4.yaml --epochs 30 --name depth_4
+# models/best.pt is in git (final P4 model). Re-train if needed:
+# python -m src.model.p4_experiments --group augment --only aug_noise_shift
+# cp models/p4_aug_noise_shift.pt models/best.pt
 ```
 
-Default checkpoint: `models/depth_4.pt`  
+Default checkpoint: `models/best.pt`  
 Override: `BUNKER_CHECKPOINT=/path/to.pt BUNKER_DEVICE=cpu`
 
 ## Run

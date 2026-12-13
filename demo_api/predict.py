@@ -24,7 +24,7 @@ from src.preprocessing.preprocess import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CHECKPOINT = REPO_ROOT / "models" / "depth_4.pt"
+DEFAULT_CHECKPOINT = REPO_ROOT / "models" / "best.pt"
 
 
 def _sniff_suffix(data: bytes, filename: str) -> str:
@@ -132,8 +132,7 @@ class DemoModel:
         if not self.checkpoint.exists():
             raise FileNotFoundError(
                 f"Checkpoint not found: {self.checkpoint}. "
-                f"Train first, e.g. python -m src.model.train "
-                f"--config configs/architecture/depth_4.yaml --epochs 30 --name depth_4"
+                f"Expected models/best.pt (in git) or set BUNKER_CHECKPOINT."
             )
         self.model = load_model_for_demo(self.checkpoint, device=str(self.device))
         self.model_name = self.checkpoint.stem
