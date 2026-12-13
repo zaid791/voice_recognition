@@ -17,10 +17,13 @@ The two classes are split differently, because they play different roles at the 
   train, val and test, but with *different recordings*. This measures FRR on
   new recordings of known people. (We have no separate session column, so one
   recording file = one session.)
-  Exception: a class-1 recording longer than LONG_SESSION_SEC always goes to
-  train. One long take can hold most of a person's audio; in val/test it would
-  leave the model with little of that voice to learn from. Cutting it into
-  pieces instead would put the same session in train and test (leakage).
+  Exception: the longest class-1 recording of each speaker, if it is longer
+  than LONG_SESSION_SEC, always goes to train. One long take can hold most of a
+  person's audio; in val/test it would leave the model with little of that
+  voice to learn from. Only the longest one is pinned: if a speaker has several
+  long takes, the others are split normally, otherwise val/test of that speaker
+  would be left with a few seconds. Cutting a take into pieces instead would put
+  the same session in train and test (leakage).
 
 The split is made on data/metadata.csv (all recordings), not on the clips, so it
 is the same for every preprocessing variant (clip length, silence removal).
@@ -46,7 +49,7 @@ SPLIT_DIR = Path("data/splits")
 METADATA = Path("data/metadata.csv")
 PARTS = ("train", "val", "test")
 FRACTIONS = {"train": 0.70, "val": 0.15, "test": 0.15}
-LONG_SESSION_SEC = 120  # class-1 recordings longer than this always go to train
+LONG_SESSION_SEC = 120  # longest class-1 recording per speaker, if longer than this, goes to train
 
 
 def load_recordings(metadata=METADATA) -> pd.DataFrame:
@@ -58,10 +61,13 @@ def load_recordings(metadata=METADATA) -> pd.DataFrame:
 
 
 def long_recordings(metadata=METADATA, min_sec=LONG_SESSION_SEC) -> set:
-    """Ids of class-1 recordings longer than ``min_sec`` (duration read from the wav)."""
-    df = pd.read_csv(metadata, sep="|")
-    df = df[df["class"].astype(int) == 1]
-    return {Path(f).stem for f in df["file"] if sf.info(f).duration > min_sec}
+    """Ids of the longest class-1 recording of each speaker, if it is longer than
+    ``min_sec`` (duration read from the wav). At most one recording per speaker."""
+    df = pd.read_csv(metadata, sep="|", dtype={"speaker_id": str})
+    df = df[df["class"].astype(int) == 1].copy()
+    df["sec"] = [sf.info(f).duration for f in df["file"]]
+    longest = df.loc[df.groupby("speaker_id")["sec"].idxmax()]
+    return {Path(f).stem for f in longest.loc[longest["sec"] > min_sec, "file"]}
 
 
 def _split_speakers(rec: pd.DataFrame, rng) -> dict:
@@ -86,7 +92,7 @@ def _split_speakers(rec: pd.DataFrame, rng) -> dict:
 def _split_sessions(rec: pd.DataFrame, rng, pinned=frozenset()) -> dict:
     """Class 1: recordings of every speaker are divided 70/15/15
     (at least one in val and test if the speaker has >= 3 recordings).
-    Recordings in ``pinned`` (long sessions) go straight to train."""
+    Recordings in ``pinned`` (longest long session per speaker) go straight to train."""
     out = {p: [] for p in PARTS}
     for _, g in rec.groupby("speaker_id"):
         out["train"] += sorted(r for r in g["recording"] if r in pinned)
