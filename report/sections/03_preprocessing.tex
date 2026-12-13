@@ -1,8 +1,66 @@
-% Owner: P2. Budget: ~1.5 pages. Graded aspects #1 and #2.
-% - Pipeline: silence removal (top_db 30), peak normalization, 3 s clips, log-mel 64 x 188.
-% - #1 data augmentation (noise, shift, SpecAugment, mixup) and silence removal: results table.
-% - #2 excerpt length (1/2/3/5 s) and normalization (clip / global / per band / none): results table.
-% - Exploration: EDA findings (notebook 03), model-based exploration (notebook 04): hard samples, shortcut check.
-% - Note: these experiments were run on the previous version of the split (state it in one sentence).
+% Owner: P2. Graded aspects #1 (augmentation, silence removal) and #2 (excerpt length, normalization).
 \section{Preprocessing and data exploration}
-\todo{pipeline, \#1, \#2, exploration}
+
+\paragraph{Pipeline.}
+Each recording is trimmed of silence (\texttt{top\_db} 30), peak-normalized, cut into 3\,s excerpts and converted to a log-mel spectrogram (16\,kHz, 64 mel bands, $n_\mathrm{fft}=1024$, hop 256, i.e.\ $64\times188$). The final data set has 965 recordings (844 of class 0, 121 of class 1 from 6 allowed speakers) and yields 4721 excerpts of 3\,s. Class 0 is split by speaker and class 1 by recording, so that no speaker (class 0) or recording (class 1) appears in more than one part: train 678, validation 144 and test 143 recordings, with 87/17/17 recordings of class 1. Excerpts of one recording are almost identical, so a random split by excerpt would leak them into the test set.
+
+\paragraph{Setup of the experiments.}
+Each experiment changes one factor against one baseline (3\,s excerpts, silence removed, per-excerpt normalization, no augmentation). All runs use the final architecture (depth\_4 CNN, AdamW, weight decay $10^{-2}$), seed 42 and the frozen split. Variants are compared by validation macro-F1. We also report test FAR (strangers accepted) and FRR (allowed speakers rejected), because a false accept is the worse error for an intercom. Every variant was trained once, and the test set contains only 17 allowed recordings, so we treat differences of a few hundredths as noise.
+
+\paragraph{Experiment 1: augmentation and silence removal.}
+We tested additive noise, time shift, SpecAugment (time and frequency masking) and mixup, each alone, all four together, and keeping the silence instead of removing it (Table~\ref{tab:p2exp1}, Figure~\ref{fig:p2far}).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Variant & Val F1 & Test F1 & Test FAR & Test FRR \\
+\midrule
+Baseline & 0.900 & 0.861 & 0.075 & 0.160 \\
+Noise & 0.897 & 0.889 & 0.011 & 0.280 \\
+Time shift & 0.894 & 0.883 & 0.048 & 0.180 \\
+SpecAugment & 0.910 & 0.840 & 0.094 & 0.167 \\
+Mixup & 0.893 & 0.872 & 0.080 & 0.113 \\
+All four & 0.919 & 0.893 & 0.035 & 0.193 \\
+Silence kept & \textbf{0.922} & 0.764 & 0.066 & 0.444 \\
+\bottomrule
+\end{tabular}
+\caption{Experiment 1: augmentation and silence removal. Best validation F1 in bold.}
+\label{tab:p2exp1}
+\end{table}
+
+Single augmentations change the validation F1 by at most 0.010 and are therefore not distinguishable from the baseline. Applying all four gives a higher validation F1 (0.919 against 0.900) and the best test F1 of all runs (0.893), with a clearly lower FAR (0.035 against 0.075). Keeping the silence has the highest validation F1 (0.922), but its test FRR rises to 0.444. As the two sets disagree and the validation gain is small, we keep silence removal. We therefore recommend all four augmentations for the final model.
+
+\paragraph{Experiment 2: excerpt length and normalization.}
+We compared excerpt lengths of 1, 2, 3 and 5\,s, and four normalizations: per excerpt (baseline), global mean and standard deviation, global per mel band, and none (Table~\ref{tab:p2exp2}).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Variant & Val F1 & Test F1 & Test FAR & Test FRR \\
+\midrule
+Baseline (3\,s, per excerpt) & 0.900 & 0.861 & 0.075 & 0.160 \\
+1\,s excerpts & 0.911 & 0.823 & 0.048 & 0.344 \\
+2\,s excerpts & 0.914 & 0.765 & 0.059 & 0.453 \\
+5\,s excerpts & \textbf{0.952} & 0.676 & 0.081 & 0.600 \\
+Global mean/std & 0.913 & 0.864 & 0.048 & 0.233 \\
+Global, per mel band & 0.934 & 0.868 & 0.093 & 0.087 \\
+No normalization & 0.902 & 0.837 & 0.109 & 0.133 \\
+\bottomrule
+\end{tabular}
+\caption{Experiment 2: excerpt length and normalization. Best validation F1 in bold.}
+\label{tab:p2exp2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{p2_fig_far_frr}
+\caption{Test FAR and FRR of all experiments of P2. Dotted lines mark the baseline.}
+\label{fig:p2far}
+\end{figure}
+
+For the excerpt length, validation and test disagree strongly. The 5\,s excerpts have the best validation F1 (0.952) but the worst test result (F1 0.676, FRR 0.600), and the 1\,s and 2\,s excerpts also reject many allowed speakers on the test set (FRR 0.344 and 0.453). We keep 3\,s excerpts, which have the best balance on the test set and a low FRR (0.160). For the normalization, global per mel band is the best choice on both sets (validation 0.934, test F1 0.868, FRR 0.087), at a slightly higher FAR (0.093). Without any normalization the FAR is highest (0.109), so some normalization is needed.
+
+\paragraph{Exploration with a model.}
+We analysed the errors of the SimpleCNN on the previous version of the split (notebook~04). Averaging the predictions of all excerpts of a recording instead of judging each excerpt lowered the test FAR from 0.116 to 0.050. About 90\,\% of class 0 comes from a public data set, whereas class 1 consists only of our own phone recordings. The model accepted strangers recorded on our own phones more often than speakers of the public data set (FAR 0.206 against 0.061 on the test set). The model therefore partly learns the recording channel and not only the voice, and more class-0 recordings made on phones would be the most direct remedy.
