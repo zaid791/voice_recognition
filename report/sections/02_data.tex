@@ -1,0 +1,19 @@
+% Owner: P1. Budget: ~1.5 pages.
+% - Recording protocol: devices, formats, length, conditions (data_format_spec.md).
+% - Sources: own recordings, voice messages, video audio, public dataset (name + link!); shortcut risk.
+% - Dataset statistics table: recordings / minutes / speakers per class, minutes per allowed speaker.
+% - Conversion to 16-bit PCM WAV, mono, 16 kHz; duplicates removed.
+% - Split: class 0 by speaker, class 1 by recording; 70/15/15, seed 42; longest long take pinned to train.
+%   Table of minutes per part (see PR #29).
+\section{Data}
+\todo{protocol, sources, statistics table, split}
+
+% Example table:
+% \begin{table}[h]\centering\small
+% \begin{tabular}{lrrr}\toprule
+%  & recordings & minutes & speakers \\\midrule
+% class 1 (allowed) & ... & ... & 6 \\
+% class 0 (not allowed) & ... & ... & ... \\\bottomrule
+% \end{tabular}
+% \caption{Dataset statistics.}\label{tab:data}
+% \end{table}

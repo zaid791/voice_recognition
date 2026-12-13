@@ -1,0 +1,12 @@
+% Owner: P5, everyone adds roadblocks. Budget: ~1 page.
+% Roadblocks (what went wrong, why, how we fixed it), candidates:
+% - no input normalization -> the network predicts only class 0 (FRR = 1.0)
+% - SGD with lr 1e-2 collapsed to a constant output (dead ReLUs, no batch norm)
+% - sigmoid activations did not learn
+% - malformed .opus file / converter fallback; long recordings in the split
+% Conclusions: what works, limitations (noise, channel shortcut, small class 1), future work.
+\section{Roadblocks and conclusions}
+\subsection{Roadblocks}
+\todo{roadblocks}
+\subsection{Conclusions}
+\todo{conclusions and limitations}
