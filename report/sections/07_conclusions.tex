@@ -34,6 +34,13 @@ entropy was high, i.e.\ when $p$ was close to 0.5. The decision threshold is 0.2
 allowed speakers to repeat while uncertain strangers near 0.26 were decided. The band is now centred on
 the threshold in logit space (Section~\ref{sec:demo}).
 
+\paragraph{The demo admitted silence.} In a live test nobody spoke and the intercom answered ADMIT
+($p=0.91$). Silence removal is relative to the loudest part of a recording, so in a silent recording the
+room noise was kept as ``speech'', normalised to full scale and shown to a network that had never seen
+pure noise. The demo now first checks the absolute level: with less than 1\,s louder than $-45$\,dBFS
+(laptop microphone: silence below $-55$, speech $-40$ to $-20$\,dBFS) it answers \emph{no speech}.
+The verdicts on the test recordings did not change.
+
 \subsection{Conclusions}
 We built a voice intercom that admits six allowed speakers and rejects strangers, with a CNN of
 0.82\,M parameters trained from scratch on log-mel spectrograms. On unseen test clips it reaches
