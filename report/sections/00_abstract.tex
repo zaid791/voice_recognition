@@ -1,2 +1,6 @@
 % Owner: P5. 4-6 sentences: task, data, approach, best result (test FAR / FRR / F1), main finding.
-\todo{abstract}
+We build a voice-controlled intercom system that performs binary speaker verification, admitting 6 allowed speakers (class~1) while rejecting unknown impostors (class~0).
+Our dataset comprises 965 recordings (282.2\,min across 130 speakers) combining smartphone takes, video audio, and LibriSpeech \texttt{train.100}, split 70/15/15 at the recording level, by speaker for class~0 and by session for class~1, to prevent data leakage.
+Audio waveforms are converted into 2D spectrograms and classified by a compact 4-block convolutional neural network (\texttt{depth\_4}, 0.8\,M parameters) trained from scratch with class-weighted cross-entropy, dropout (0.1), white-noise injection, and time-shift augmentation.
+At the validation EER threshold, the final model reaches a test macro F1 of 0.879, EER of 0.074, FAR of 0.094, and FRR of 0.047.
+We find that matching the recording channel of negative samples to the allowed recordings removes device shortcuts, while noise augmentation improves robustness under real-world noise and Monte Carlo dropout effectively flags uncertain predictions.

@@ -12,8 +12,8 @@ While most recordings are in English, a small subset in both classes contains Sp
 The dataset combines three sources (Table~\ref{tab:data}):
 \begin{itemize}
   \item \textbf{Class~1 (allowed, 6 speakers):} 5 team/residence speakers (Damian, Inigo, Mohammed, Ulyana, Victor) recorded directly via smartphone and voice messages, plus 1 public figure (Obama) extracted from YouTube videos, totalling 121 recordings (49.4\,min).
-  \item \textbf{Class~0 — public dataset:} 720 recordings (158.4\,min) from 48 speakers of the \emph{LibriSpeech} \texttt{train.100} clean subset~\cite{panayotov2015librispeech} (\texttt{openslr/librispeech\_asr}, up to 15 clips per speaker).
-  \item \textbf{Class~0 — channel-matched recordings:} 124 recordings (74.4\,min) from 76 additional speakers, collected directly from friends in the student residence using the same iPhones and voice messages, and supplemented with YouTube speech clips when more distinct speakers were needed.
+  \item \textbf{Class~0 (public dataset):} 720 recordings (158.4\,min) from 48 speakers of the \emph{LibriSpeech} \texttt{train.100} clean subset~\cite{panayotov2015librispeech} (\texttt{openslr/librispeech\_asr}, up to 15 clips per speaker).
+  \item \textbf{Class~0 (channel-matched recordings):} 124 recordings (74.4\,min) from 76 additional speakers, collected directly from friends in the student residence using the same iPhones and voice messages, and supplemented with YouTube speech clips when more distinct speakers were needed.
 \end{itemize}
 In an earlier version of the dataset, class~0 came almost exclusively from LibriSpeech (clean studio/audiobook speech) while class~1 consisted of phone and video recordings.
 This created a \emph{channel shortcut}: the CNN could separate the classes by microphone and compression characteristics rather than voice identity.
