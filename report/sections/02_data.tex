@@ -1,19 +1,67 @@
 % Owner: P1. Budget: ~1.5 pages.
-% - Recording protocol: devices, formats, length, conditions (data_format_spec.md).
-% - Sources: own recordings, voice messages, video audio, public dataset (name + link!); shortcut risk.
-% - Dataset statistics table: recordings / minutes / speakers per class, minutes per allowed speaker.
-% - Conversion to 16-bit PCM WAV, mono, 16 kHz; duplicates removed.
-% - Split: class 0 by speaker, class 1 by recording; 70/15/15, seed 42; longest long take pinned to train.
-%   Table of minutes per part (see PR #29).
-\section{Data}
-\todo{protocol, sources, statistics table, split}
+\section{Data}\label{sec:data}
 
-% Example table:
-% \begin{table}[h]\centering\small
-% \begin{tabular}{lrrr}\toprule
-%  & recordings & minutes & speakers \\\midrule
-% class 1 (allowed) & ... & ... & 6 \\
-% class 0 (not allowed) & ... & ... & ... \\\bottomrule
-% \end{tabular}
-% \caption{Dataset statistics.}\label{tab:data}
-% \end{table}
+\paragraph{Task and recording protocol.}
+The dataset targets binary speaker verification for a voice intercom: distinguishing \emph{allowed} speakers (class~1) from \emph{not-allowed} impostors (class~0).
+All original recordings were captured with smartphone microphones (iPhone~12 and iPhone~15) in a student residence, together with voice messages and audio extracted from online videos.
+To reflect realistic operating conditions, recording environments were varied between quiet rooms and rooms with background people or ambient noise.
+Speakers held the phone close to the mouth and spoke freely without a fixed script, with typical takes lasting around two minutes.
+While most recordings are in English, a small subset in both classes contains Spanish and Polish speech, reflecting the speakers' native languages.
+
+\paragraph{Data sources and channel-shortcut mitigation.}
+The dataset combines three sources (Table~\ref{tab:data}):
+\begin{itemize}
+  \item \textbf{Class~1 (allowed, 6 speakers):} 5 team/residence speakers (Damian, Inigo, Mohammed, Ulyana, Victor) recorded directly via smartphone and voice messages, plus 1 public figure (Obama) extracted from YouTube videos, totalling 121 recordings (49.4\,min).
+  \item \textbf{Class~0 — public dataset:} 720 recordings (158.4\,min) from 48 speakers of the \emph{LibriSpeech} \texttt{train.100} clean subset~\cite{panayotov2015librispeech} (\texttt{openslr/librispeech\_asr}, up to 15 clips per speaker).
+  \item \textbf{Class~0 — channel-matched recordings:} 124 recordings (74.4\,min) from 76 additional speakers, collected directly from friends in the student residence using the same iPhones and voice messages, and supplemented with YouTube speech clips when more distinct speakers were needed.
+\end{itemize}
+In an earlier version of the dataset, class~0 came almost exclusively from LibriSpeech (clean studio/audiobook speech) while class~1 consisted of phone and video recordings.
+This created a \emph{channel shortcut}: the CNN could separate the classes by microphone and compression characteristics rather than voice identity.
+Adding 74.4\,min of channel-matched class~0 recordings forced the models to rely on speaker traits instead of recording conditions.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrr}\toprule
+source & recordings & minutes & speakers \\\midrule
+Class~1 (allowed: 5 own + Obama)          & 121 &  49.4 &   6 \\
+Class~0 (LibriSpeech \texttt{train.100})  & 720 & 158.4 &  48 \\
+Class~0 (own phones + YouTube, matched)   & 124 &  74.4 &  76 \\\midrule
+Total Class~0 (not allowed)               & 844 & 232.8 & 124 \\
+\textbf{Total dataset}                    & \textbf{965} & \textbf{282.2} & \textbf{130} \\\bottomrule
+\end{tabular}
+\caption{Dataset composition by class and source.}
+\label{tab:data}
+\end{table}
+
+\paragraph{Format standardisation.}
+Raw files were collected in heterogeneous formats (\texttt{.m4a}, \texttt{.opus}, \texttt{.mp3}, \texttt{.ogg}, \texttt{.flac}, and \texttt{.wav}).
+To prevent format-specific compression artefacts from acting as another shortcut, all recordings were decoded into uncompressed 16-bit PCM WAV files using \texttt{SoundFileConverter.py} (backed by \texttt{miniaudio}, \texttt{soundfile}, and \texttt{PyAV} for AAC/\texttt{.m4a} without external system binaries) and indexed in \texttt{data/metadata.csv} via \texttt{CSVMaker.py} with fields \texttt{file|class|speaker\_id|audio\_number}.
+Conversion to mono and resampling to 16\,kHz are performed uniformly during preprocessing so all spectrograms share the same frequency range (up to 8\,kHz).
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{p1_dataset.pdf}
+\caption{Total recording minutes per class (left, showing the LibriSpeech vs.\ channel-matched split in class~0) and recording minutes per allowed speaker in class~1 (right).}
+\label{fig:data}
+\end{figure}
+
+\paragraph{Class balance and split strategy.}
+Overall, class~0 outweighs class~1 by roughly 4.7:1 in duration (232.8 vs.\ 49.4\,min; Figure~\ref{fig:data}, left).
+Within class~1, speaker durations range from 11.5\,min (Mohammed) and 10.0\,min (Damian) down to 6.7\,min (Ulyana) and 6.1\,min (Victor) (Figure~\ref{fig:data}, right), which directly motivates class-weighted loss during training.
+
+To prevent data leakage, where clips from the same recording appear in both training and evaluation, the 70/15/15 split (\texttt{src/model/split.py}, seed~42) is performed at the \emph{recording level} before slicing into clips, using a different rule for each class:
+\begin{itemize}
+  \item \textbf{Class~0 (by speaker):} all recordings of a given impostor go to a single split, so validation and test evaluate FAR on completely unseen voices.
+  \item \textbf{Class~1 (by recording):} every allowed speaker must be known at training time, so their recordings are distributed across train, validation, and test to evaluate FRR on new takes. To avoid leaving a speaker with too little training audio, each speaker's longest recording (if over 120\,s) is pinned to \texttt{train}.
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{Class~0 (not allowed)} & \multicolumn{2}{c}{Class~1 (allowed)} & \multicolumn{2}{c}{Total} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+split & recordings & min & recordings & min & recordings & min \\\midrule
+\texttt{train} & 591 & 146.5 & 87 & 33.6 & 678 & 180.1 \\
+\texttt{val}   & 127 &  48.0 & 17 &  5.4 & 144 &  53.4 \\
+\texttt{test}  & 126 &  38.4 & 17 & 10.3 & 143 &  48.7 \\\bottomrule
+\end{tabular}
+\caption{Recording-level 70/15/15 split (\texttt{data/splits/}).}
+\label{tab:split}
+\end{table}
