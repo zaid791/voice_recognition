@@ -9,7 +9,9 @@ __pycache__/
 .ipynb_checkpoints/
 
 # trained models (reproducible: python -m src.model.train)
-models/
+# models/best.pt is the one model used by the demo, kept in git so it works after a clone
+models/*
+!models/best.pt
 
 # macOS
 .DS_Store
