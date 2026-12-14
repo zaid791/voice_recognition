@@ -1,62 +1,49 @@
-% Owner: P5. Budget: ~1 page.
-\section{Final model and demo}\label{sec:final-model}
+% Owner: P5 (written by P4). Budget: ~1 page.
+% Numbers: results/p4_experiments.csv (run aug_noise_shift), models/best.json, notebooks/06_demo.ipynb.
+\section{Final model and demo}\label{sec:demo}
 
-\paragraph{Final model.}
-The deployed network is the architecture of Section~\ref{sec:architectures}
-(\texttt{depth\_4}: four plain convolutional blocks, 16--32--64--128 channels, 0.8\,M
-parameters) with dropout 0.1, trained \emph{from scratch} for 30 epochs with Adam
-(lr~$10^{-3}$), class-weighted cross-entropy, and white-noise (10--30\,dB SNR) plus
-circular time-shift augmentation on the training set only.
-Among the from-scratch candidates on the final split it had the best validation EER
-when noise was included (Section~\ref{sec:final}); the checkpoint is shipped in git as
-\texttt{models/best.pt}.
-Accept if $p(\text{allowed})$ is at least the validation EER operating point, applied
-unchanged to the test set (validation EER 0.045; test EER 0.074).
+\paragraph{Final model.} The intercom uses the network chosen in Section~\ref{sec:final}:
+\texttt{depth\_4} with dropout 0.1 (four blocks Conv $3{\times}3$ -- ReLU -- Dropout -- MaxPool with
+16--128 channels, then Linear 5632$\to$128$\to$2; 0.82\,M parameters, He initialisation), trained from
+scratch for 30 epochs with Adam (lr $10^{-3}$), batch size 16, class-weighted cross-entropy and noise
+(10--30\,dB SNR) plus time-shift augmentation. It is stored in git as \texttt{models/best.pt} (3.3\,MB),
+so it works right after a clone; the README gives the command that re-trains it.
+Table~\ref{tab:best} reports all three parts at the validation EER threshold.
 
 \begin{table}[h]\centering\small
-\begin{tabular}{lccc}\toprule
-split & macro F1 & FAR & FRR \\\midrule
-train      & 0.987 & 0.008 & 0.006 \\
-validation & 0.890 & 0.045 & 0.045 \\
-test       & 0.879 & 0.094 & 0.047 \\\bottomrule
+\begin{tabular}{lcccccc}\toprule
+part & clips & macro F1 & FAR & FRR & strangers accepted & allowed rejected \\\midrule
+train      & 3030 & 0.987 & 0.008 & 0.006 & 23 / 2859 & 1 / 171 \\
+validation &  915 & 0.890 & 0.045 & 0.045 & 37 / 826 & 4 / 89  \\
+test       &  776 & 0.879 & 0.094 & 0.047 & 59 / 626 & 7 / 150 \\\bottomrule
 \end{tabular}
-\caption{Final model (\texttt{aug\_noise\_shift} / \texttt{models/best.pt}) at the
-validation EER threshold. Test EER 0.074.}
-\label{tab:final-metrics}
+\caption{Final model, single pass, threshold 0.26 (validation EER). The last two columns are the
+off-diagonal cells of the confusion matrix.}
+\label{tab:best}
 \end{table}
 
-\begin{table}[h]\centering\small
-\begin{tabular}{lcc}\toprule
- & predicted not-allowed & predicted allowed \\\midrule
-true not-allowed & 567 (TN) & 59 (FP) \\
-true allowed     & 7 (FN)   & 143 (TP) \\\bottomrule
-\end{tabular}
-\caption{Approximate test confusion matrix (776 clips: 626 not-allowed, 150 allowed)
-derived from the FAR/FRR of Table~\ref{tab:final-metrics}.}
-\label{tab:confusion}
-\end{table}
+The gap between train and validation shows that the model still overfits the small allowed class
+(87 training recordings), but validation and test agree within the noise of 89 and 150 allowed clips.
 
-\paragraph{Interactive demo (Bunker~7).}
-A local live demo wraps the same checkpoint: a Vite + React frontend
-(\texttt{frontend/}) records 3\,s of microphone audio (matching the training clip
-length) and posts it as a multipart form to a FastAPI service
-(\texttt{demo\_api/}).
-The API decodes browser WebM/Opus (or WAV) with PyAV, applies the training preprocess
-(silence removal, peak normalisation, one 3\,s clip, log-mel spectrogram, per-clip
-norm), runs \texttt{models/best.pt}, and returns the predicted class, a short label
-(\texttt{saviour}/\texttt{intruder}) and the softmax confidence.
-The UI shows a health badge with the loaded checkpoint name and drives a short
-allowed / not-allowed cutscene from the verdict.
-From a clean clone: install Python dependencies, then
-\texttt{uvicorn demo\_api.main:app --reload --port 8000} and
-\texttt{cd frontend \&\& npm install \&\& npm run dev}; open
-\texttt{http://127.0.0.1:5173}, allow the microphone, and hold the button for a full
-3\,s while speaking (override with \texttt{BUNKER\_CHECKPOINT} if needed).
+\paragraph{Interactive demo.} Notebook \texttt{06\_demo.ipynb} (code in \texttt{src/demo.py}, also
+\texttt{python -m src.demo --listen 5}) records 5\,s from the laptop microphone at 16\,kHz, applies exactly
+the training preprocessing (silence removal, peak normalisation, 3\,s clips, log-mel, per-clip
+normalisation) and passes every clip 30 times through the network with dropout active (MC dropout,
+Section~\ref{sec:mc}). The mean $p(\text{allowed})$ over all passes and clips is compared with the
+threshold 0.258, the EER point of the MC scores on the validation set. Because wrong decisions lie close
+to the threshold, the demo answers in four ways: \textbf{ADMIT}, \textbf{DENY}, \textbf{please repeat}
+when $|\mathrm{logit}(p)-\mathrm{logit}(0.258)| < 1.74$ (a band that holds 10\,\% of the validation clips),
+and \textbf{no speech} when less than 1\,s of the recording is louder than $-45$\,dBFS (Section~\ref{sec:roadblocks}). The notebook prints the verdict, the
+score and a confidence $\sigma(\text{margin})$, and plots the spectrogram with the score of every clip.
+Both thresholds are stored in \texttt{models/best.json} and were chosen on validation only.
 
-\paragraph{Reproducibility.}
-The root \texttt{README.md} documents the full pipeline: convert and preprocess audio,
-re-train the final model (\texttt{p4\_experiments --group augment --only
-aug\_noise\_shift}), copy the checkpoint to \texttt{models/best.pt}, and score it with
-\texttt{python -m src.model.evaluate models/best.pt}.
-Architecture and training CSVs live under \texttt{results/}; the report sources are in
-\texttt{report/}.
+Deciding a whole recording is more reliable than one clip. On the 143 test recordings, decided exactly
+like in the live demo, no allowed person was denied (15 admitted, 2 asked to repeat) and 3 of the 89
+decided stranger recordings were admitted (FAR 0.034, against 0.094 per clip); 27\,\% of the strangers
+were asked to repeat. All three admitted strangers are short recordings with a single clip.
+For an intercom, asking to repeat is the safe failure.
+
+\paragraph{Reproducibility.} The README lists every step from a clean clone: install
+\texttt{requirements.txt}, build the clips, spectrograms and split, run the experiments of each
+section (results in \texttt{results/*.csv}, plots in notebooks 03--05) and start
+the demo. All runs use seed 42 and the frozen split in \texttt{data/splits/}.
