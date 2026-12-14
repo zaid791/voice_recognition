@@ -1,7 +1,49 @@
-% Owner: P5. Budget: ~1 page.
-% - The final model and why it was chosen (trained from scratch, as required).
-% - Final FAR / FRR / macro F1 on train, validation and test (all three!), confusion matrix.
-% - The interactive demo notebook: how it records from the microphone, what it shows (class + confidence).
-% - Reproducibility: how to run everything from a clean clone (README).
-\section{Final model and demo}
-\todo{final model, train/val/test metrics, demo}
+% Owner: P5 (written by P4). Budget: ~1 page.
+% Numbers: results/p4_experiments.csv (run aug_noise_shift), models/best.json, notebooks/06_demo.ipynb.
+\section{Final model and demo}\label{sec:demo}
+
+\paragraph{Final model.} The intercom uses the network chosen in Section~\ref{sec:final}:
+\texttt{depth\_4} with dropout 0.1 (four blocks Conv $3{\times}3$ -- ReLU -- Dropout -- MaxPool with
+16--128 channels, then Linear 5632$\to$128$\to$2; 0.82\,M parameters, He initialisation), trained from
+scratch for 30 epochs with Adam (lr $10^{-3}$), batch size 16, class-weighted cross-entropy and noise
+(10--30\,dB SNR) plus time-shift augmentation. It is stored in git as \texttt{models/best.pt} (3.3\,MB),
+so it works right after a clone; the README gives the command that re-trains it.
+Table~\ref{tab:best} reports all three parts at the validation EER threshold.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccc}\toprule
+part & clips & macro F1 & FAR & FRR & strangers accepted & allowed rejected \\\midrule
+train      & 3030 & 0.987 & 0.008 & 0.006 & 23 / 2859 & 1 / 171 \\
+validation &  915 & 0.890 & 0.045 & 0.045 & 37 / 826 & 4 / 89  \\
+test       &  776 & 0.879 & 0.094 & 0.047 & 59 / 626 & 7 / 150 \\\bottomrule
+\end{tabular}
+\caption{Final model, single pass, threshold 0.26 (validation EER). The last two columns are the
+off-diagonal cells of the confusion matrix.}
+\label{tab:best}
+\end{table}
+
+The gap between train and validation shows that the model still overfits the small allowed class
+(87 training recordings), but validation and test agree within the noise of 89 and 150 allowed clips.
+
+\paragraph{Interactive demo.} Notebook \texttt{06\_demo.ipynb} (code in \texttt{src/demo.py}, also
+\texttt{python -m src.demo --listen 5}) records 5\,s from the laptop microphone at 16\,kHz, applies exactly
+the training preprocessing (silence removal, peak normalisation, 3\,s clips, log-mel, per-clip
+normalisation) and passes every clip 30 times through the network with dropout active (MC dropout,
+Section~\ref{sec:mc}). The mean $p(\text{allowed})$ over all passes and clips is compared with the
+threshold 0.258, the EER point of the MC scores on the validation set. Because wrong decisions lie close
+to the threshold, the demo answers in four ways: \textbf{ADMIT}, \textbf{DENY}, \textbf{please repeat}
+when $|\mathrm{logit}(p)-\mathrm{logit}(0.258)| < 1.74$ (a band that holds 10\,\% of the validation clips),
+and \textbf{no speech} when less than 1\,s of the recording is louder than $-45$\,dBFS (Section~\ref{sec:roadblocks}). The notebook prints the verdict, the
+score and a confidence $\sigma(\text{margin})$, and plots the spectrogram with the score of every clip.
+Both thresholds are stored in \texttt{models/best.json} and were chosen on validation only.
+
+Deciding a whole recording is more reliable than one clip. On the 143 test recordings, decided exactly
+like in the live demo, no allowed person was denied (15 admitted, 2 asked to repeat) and 3 of the 89
+decided stranger recordings were admitted (FAR 0.034, against 0.094 per clip); 27\,\% of the strangers
+were asked to repeat. All three admitted strangers are short recordings with a single clip.
+For an intercom, asking to repeat is the safe failure.
+
+\paragraph{Reproducibility.} The README lists every step from a clean clone: install
+\texttt{requirements.txt}, build the clips, spectrograms and split, run the experiments of each
+section (results in \texttt{results/*.csv}, plots in notebooks 03--05) and start
+the demo. All runs use seed 42 and the frozen split in \texttt{data/splits/}.
