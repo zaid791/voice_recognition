@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import tempfile
 from pathlib import Path
 
@@ -11,8 +12,10 @@ import numpy as np
 import soundfile as sf
 import torch
 
-from src.demo import CALIBRATION, Intercom
+from src.demo import CALIBRATION, Intercom, voice_seconds
 from src.preprocessing.preprocess import SR
+
+log = logging.getLogger("uvicorn.error")  # printed in the uvicorn terminal
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CHECKPOINT = REPO_ROOT / "models" / "best.pt"
@@ -112,6 +115,9 @@ class DemoModel:
     def predict_bytes(self, data: bytes, filename: str = "audio.webm") -> dict:
         y = load_audio_bytes(data, filename)
         d = self.intercom.decide(y, SR)
+        log.info("predict: %.1f s audio, %.1f s voice (> -45 dBFS), %.1f s after silence removal, "
+                 "%d clip(s), p(allowed)=%.2f -> %s", len(y) / SR, voice_seconds(y), d.speech_sec,
+                 d.n_clips, d.p_allowed, d.verdict)
         cls = {"ADMIT": 1, "DENY": 0}.get(d.verdict)  # None for REPEAT / NO SPEECH
         label = {"ADMIT": "saviour", "DENY": "intruder",
                  "REPEAT": "repeat", "NO SPEECH": "no_speech"}[d.verdict]
