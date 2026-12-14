@@ -63,9 +63,20 @@ notebooks/
 results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
                   p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
 models/           trained networks (generated, not in git) – except best.pt + best.json (model and thresholds of the demo)
+demo_api/         Bunker 7 FastAPI live-predict service
+frontend/         Bunker 7 Vite + React UI
 ```
 
 ## Demo
+
+Both entry points use the same decision logic (`src.demo.Intercom`): `models/best.pt` plus thresholds in
+`models/best.json` (validation EER). Audio is preprocessed like training; every **3 s** clip is scored with
+**30× MC dropout** and the mean p(allowed) yields **ADMIT**, **DENY**, **please repeat** (near the threshold),
+or **no speech** (less than ~1 s of voice). On whole test recordings: no allowed person denied, 3 of 89 decided
+stranger recordings admitted (FAR 0.034); 12 % of the allowed and 27 % of the strangers are asked to repeat.
+On macOS allow microphone access for the terminal / Jupyter / browser.
+
+### Notebook / CLI
 
 ```bash
 pip install -r requirements.txt
@@ -74,12 +85,24 @@ python -m src.demo --listen 5                 # the same from the terminal
 python -m src.demo path/to/recording.m4a      # decide for an audio file
 ```
 
-The demo uses one model, `models/best.pt` (in git, works right after a clone), and the thresholds in
-`models/best.json`, both chosen on the validation set. The recording gets the same preprocessing as the training
-data; every 3 s clip is passed 30× through the network with dropout on (MC dropout) and the mean p(allowed) decides:
-**ADMIT**, **DENY**, or **please repeat** when the score is close to the threshold. On whole test recordings:
-no allowed person denied, 3 of 89 decided stranger recordings admitted (FAR 0.034); 12 % of the allowed and 27 % of
-the strangers are asked to repeat. On macOS allow microphone access for the terminal / Jupyter.
+### Live UI (Bunker 7)
+
+Cartoon bunker frontend: hold the mic for a **full 5 seconds** while speaking (after silence removal a shorter
+take often has less than one 3 s speech clip). **ADMIT** → Earth saved cutscene; **DENY** → Earth doomed;
+**REPEAT** / **NO SPEECH** → stay on the mic with a hint (door stays shut).
+Details: [`demo_api/README.md`](demo_api/README.md). Override checkpoint with `BUNKER_CHECKPOINT` if needed.
+
+```bash
+# terminal 1 — API
+source .venv/bin/activate
+uvicorn demo_api.main:app --reload --port 8000
+
+# terminal 2 — UI
+cd frontend && npm install && npm run dev
+```
+
+Open http://127.0.0.1:5173, allow the microphone, then **press and hold** for 5 s.
+Health check: `curl -s http://127.0.0.1:8000/health`.
 
 ## How to run
 
@@ -92,6 +115,7 @@ pip install -r requirements.txt
 python -m src.preprocessing.preprocess all   # wav → clips → spectrograms
 python -m src.model.train                    # split → training → metrics
 ```
+
 
 Preprocessing options (experiments #1 and #2):
 

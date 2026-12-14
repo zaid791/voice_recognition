@@ -20,5 +20,22 @@ models/*
 # JetBrains IDE settings
 .idea/
 
+# Bunker 7 frontend
+frontend/node_modules/
+frontend/dist/
+
+# demo API
+demo_api/__pycache__/
+
 data/clips_*/
 data/spectrograms_*/
+
+# Local planning / notes (do not push)
+FRONTEND_BRIEF.md
+FRONTEND_IMPLEMENTATION.md
+P3_AGENT_PLAN.md
+P3_LEARNING_PLAN.md
+PROJECT_GUIDE.md
+
+# Local Stitch / AI Studio reference (dummy app + design HTML; do not commit)
+reference/
