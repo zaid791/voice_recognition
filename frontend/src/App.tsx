@@ -6,13 +6,14 @@ import { FinaleCard } from './components/FinaleCard'
 import { MicButton } from './components/MicButton'
 import { StatusBanner } from './components/StatusBanner'
 import { VoiceprintScanner } from './components/VoiceprintScanner'
-import { useMicRecorder } from './hooks/useMicRecorder'
+import { RECORD_MS, RECORD_SEC, useMicRecorder } from './hooks/useMicRecorder'
 import { usePredict } from './hooks/usePredict'
 import { soundEngine } from './lib/soundEffects'
 import {
   COPY,
   type DemoPhase,
   type PredictResult,
+  RETRY_HINT,
   verdictFromPredict,
 } from './state/demoMachine'
 import './styles/global.css'
@@ -108,10 +109,10 @@ export default function App() {
     let lastTick = 0
     progressTimer.current = window.setInterval(() => {
       const elapsed = Date.now() - startedAt
-      const p = Math.min(1, elapsed / 3000)
+      const p = Math.min(1, elapsed / RECORD_MS)
       setHoldProgress(p)
       const sec = Math.floor(elapsed / 1000)
-      if (sec > lastTick && sec <= 2) {
+      if (sec > lastTick && sec <= RECORD_SEC - 1) {
         lastTick = sec
         soundEngine.playSecondTick(sec)
       }
@@ -129,12 +130,19 @@ export default function App() {
       soundEngine.playScanStart()
       const result = await runPredict(blob, filename)
       if (session !== sessionRef.current) return
+      const retry = RETRY_HINT[result.verdict]
+      if (retry) {
+        // not sure / nothing said: the door stays shut, ask for another take
+        setPhase('idle')
+        setPredictError(retry)
+        return
+      }
       enterFinaleFlow(result, session)
     } catch {
       if (session !== sessionRef.current) return
       clearProgress()
       setPhase('idle')
-      setMicError((prev) => prev ?? 'Hold full 3.0s — or check microphone')
+      setMicError((prev) => prev ?? `Hold full ${RECORD_SEC.toFixed(1)}s — or check microphone`)
     }
   }, [
     apiOk,

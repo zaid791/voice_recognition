@@ -1,5 +1,6 @@
 import type { DemoPhase } from '../state/demoMachine'
 import { COPY } from '../state/demoMachine'
+import { RECORD_SEC } from '../hooks/useMicRecorder'
 import './StatusBanner.css'
 
 type BannerPhase = Exclude<DemoPhase, 'cutscene'>
@@ -24,7 +25,7 @@ export function StatusBanner({ phase, detail, holdProgress = 0 }: Props) {
   const copy = COPY[key]
   const hint =
     phase === 'listening'
-      ? `KEEP HOLDING • ${(holdProgress * 3).toFixed(1)}S / 3.0S CAPTURED`
+      ? `KEEP HOLDING • ${(holdProgress * RECORD_SEC).toFixed(1)}S / ${RECORD_SEC.toFixed(1)}S CAPTURED`
       : detail
         ? detail.toUpperCase()
         : copy.hint

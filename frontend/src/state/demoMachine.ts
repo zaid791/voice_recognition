@@ -1,3 +1,5 @@
+import { RECORD_SEC } from '../hooks/useMicRecorder'
+
 export type DemoPhase =
   | 'idle'
   | 'listening'
@@ -7,10 +9,22 @@ export type DemoPhase =
   | 'saved'
   | 'doomed'
 
+export type Verdict = 'ADMIT' | 'DENY' | 'REPEAT' | 'NO SPEECH'
+
 export type PredictResult = {
-  class: number
-  label: 'saviour' | 'intruder' | string
+  /** 1 = saviour, 0 = intruder, null = not decided (REPEAT / NO SPEECH) */
+  class: number | null
+  label: 'saviour' | 'intruder' | 'repeat' | 'no_speech' | string
+  verdict: Verdict
   confidence: number
+  p_allowed: number
+  threshold: number
+}
+
+/** REPEAT / NO SPEECH: no cutscene, back to the mic with this hint. */
+export const RETRY_HINT: Partial<Record<Verdict, string>> = {
+  REPEAT: 'Voiceprint unclear — please speak again',
+  'NO SPEECH': 'No voice detected — hold and speak until the ring is full',
 }
 
 export const COPY: Record<
@@ -19,7 +33,7 @@ export const COPY: Record<
 > = {
   idle: {
     banner: 'Speak, Saviour.',
-    hint: 'GATE 07 SEALED • PRESS & HOLD MIC FOR 3.0S',
+    hint: `GATE 07 SEALED • PRESS & HOLD MIC FOR ${RECORD_SEC.toFixed(1)}S`,
     badge: 'STANDBY',
     crt: 'World Saviour Access // CRT-07',
   },
@@ -66,6 +80,6 @@ export function verdictFromPredict(result: PredictResult) {
     verdictLine: saved
       ? 'Launch aborted with 0.1s to spare! You sounded heroic enough to satisfy our doomsday voiceprint AI.'
       : "Intruder alert! Failsafe button mashed. Don't worry—it's only a Saturday-morning apocalypse.",
-    transcript: `${result.label} · ${(result.confidence * 100).toFixed(1)}%`,
+    transcript: `${result.label} · confidence ${(result.confidence * 100).toFixed(0)}% · p(allowed) ${result.p_allowed.toFixed(2)} (threshold ${result.threshold.toFixed(2)})`,
   }
 }

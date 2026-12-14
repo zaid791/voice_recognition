@@ -1,4 +1,4 @@
-"""Audio bytes → mel spectrogram → class prediction for the live demo."""
+"""Audio bytes -> decision of the intercom (src/demo.py) for the live demo."""
 from __future__ import annotations
 
 import io
@@ -10,18 +10,9 @@ import librosa
 import numpy as np
 import soundfile as sf
 import torch
-import torch.nn.functional as F
 
-from src.model.dataset import normalize_spec
-from src.model.load_demo import load_model_for_demo
-from src.preprocessing.preprocess import (
-    CLIP_SEC,
-    SR,
-    cut_clips,
-    mel_spectrogram,
-    normalize,
-    remove_silence,
-)
+from src.demo import CALIBRATION, Intercom
+from src.preprocessing.preprocess import SR
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CHECKPOINT = REPO_ROOT / "models" / "best.pt"
@@ -96,35 +87,14 @@ def load_audio_bytes(data: bytes, filename: str = "audio.webm") -> np.ndarray:
             return y.astype(np.float32)
 
 
-def waveform_to_spec(
-    y: np.ndarray,
-    *,
-    clip_sec: float = CLIP_SEC,
-    silence: bool = True,
-    norm: str = "clip",
-) -> np.ndarray:
-    """Match training preprocess: silence trim, peak norm, one clip, log-mel, clip-norm."""
-    if silence:
-        y = remove_silence(y)
-    y = normalize(y)
-    clips = cut_clips(y, clip_sec=clip_sec)
-    if not clips:
-        # too short after silence removal — pad/truncate raw normalized audio
-        n = int(SR * clip_sec)
-        if len(y) < n:
-            y = np.pad(y, (0, n - len(y)))
-        else:
-            y = y[:n]
-        clip = y
-    else:
-        clip = clips[0]
-    spec = mel_spectrogram(clip)  # (n_mels, frames)
-    spec = normalize_spec(spec, norm=norm)
-    return spec.astype(np.float32)
-
-
 class DemoModel:
-    """Holds the loaded network for the API lifespan."""
+    """The intercom of ``src/demo.py`` (same model, thresholds and decision as notebook 06),
+    loaded once for the API lifespan.
+
+    Decision for one capture: every 3 s clip x 30 MC-dropout passes -> mean p(allowed),
+    compared with the validation-EER threshold of ``models/best.json``; scores close to the
+    threshold -> REPEAT, (almost) no voice -> NO SPEECH.
+    """
 
     def __init__(self, checkpoint: Path | None = None, device: str = "cpu"):
         self.checkpoint = Path(checkpoint or DEFAULT_CHECKPOINT)
@@ -134,24 +104,23 @@ class DemoModel:
                 f"Checkpoint not found: {self.checkpoint}. "
                 f"Expected models/best.pt (in git) or set BUNKER_CHECKPOINT."
             )
-        self.model = load_model_for_demo(self.checkpoint, device=str(self.device))
+        # thresholds in models/best.json were chosen on validation for models/best.pt
+        self.intercom = Intercom(model_path=self.checkpoint, calibration=CALIBRATION)
         self.model_name = self.checkpoint.stem
+        self.threshold = self.intercom.threshold
 
-    @torch.no_grad()
     def predict_bytes(self, data: bytes, filename: str = "audio.webm") -> dict:
         y = load_audio_bytes(data, filename)
-        spec = waveform_to_spec(y)
-        x = torch.from_numpy(spec).unsqueeze(0).unsqueeze(0).to(self.device)  # (1,1,H,W)
-        # Resize time dim if hop produces slightly different width than training
-        target_t = None
-        ckpt = torch.load(self.checkpoint, map_location="cpu", weights_only=False)
-        if "input_shape" in ckpt:
-            target_t = int(ckpt["input_shape"][-1])
-        if target_t and x.shape[-1] != target_t:
-            x = F.interpolate(x, size=(x.shape[-2], target_t), mode="bilinear", align_corners=False)
-        logits = self.model(x)
-        probs = torch.softmax(logits, dim=1)[0]
-        pred = int(probs.argmax().item())
-        conf = float(probs[pred].item())
-        label = "saviour" if pred == 1 else "intruder"
-        return {"class": pred, "label": label, "confidence": conf}
+        d = self.intercom.decide(y, SR)
+        cls = {"ADMIT": 1, "DENY": 0}.get(d.verdict)  # None for REPEAT / NO SPEECH
+        label = {"ADMIT": "saviour", "DENY": "intruder",
+                 "REPEAT": "repeat", "NO SPEECH": "no_speech"}[d.verdict]
+        return {
+            "class": cls,
+            "label": label,
+            "verdict": d.verdict,
+            "confidence": d.confidence if d.verdict != "NO SPEECH" else 0.0,
+            "p_allowed": d.p_allowed,
+            "threshold": self.threshold,
+            "clips": d.n_clips,
+        }
