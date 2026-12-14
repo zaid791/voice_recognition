@@ -40,16 +40,13 @@ slowly and accepts many strangers on test, and with $10^{-2}$ the network collap
 (see Roadblocks). Every run reaches a training F1 of 0.95--0.99 against 0.80--0.85 on validation: the
 optimizer matters much less than regularisation (Sections~\ref{sec:mc} and~\ref{sec:final}).
 
-These networks are clearly weaker than on the earlier version of the split (test EER $\approx 0.04$).
-The final data adds 75 minutes of not-allowed speakers recorded like the allowed ones (phones, voice
-messages, interviews), so the network can no longer separate the classes by the recording channel.
-The task became harder and the numbers more honest.
+These networks are clearly weaker than on the earlier split (test EER $\approx 0.04$), because the
+final data removes most of the recording-channel shortcut (Section~\ref{sec:roadblocks}).
 
 \paragraph{Decision threshold.} The validation EER thresholds of the runs range from 0.006 to 0.61: the
-scores are not calibrated probabilities, so argmax (0.5) is an arbitrary choice. The threshold also
-transfers imperfectly to test. For the cosine run it is 0.013, because half of the allowed validation
-clips come from one speaker whose recordings are hard; on test this accepts more strangers
-(FAR 0.17 vs.\ FRR 0.07). Better separated scores (Section~\ref{sec:final}) give a sensible threshold.
+scores are not calibrated, so argmax (0.5) is arbitrary. The threshold transfers imperfectly to test,
+since half of the allowed validation clips come from one speaker (cosine run: threshold 0.013, test FAR
+0.17 vs.\ FRR 0.07).
 
 \subsection{Monte Carlo dropout (\#8)}\label{sec:mc}
 MC dropout~\cite{gal2016dropout} keeps dropout~\cite{srivastava2014dropout} active at test time and

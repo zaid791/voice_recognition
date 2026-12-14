@@ -17,6 +17,7 @@
 
 % \todo{...} marks unfinished places (red in the PDF); remove all before submission
 \usepackage{xcolor}
+\usepackage{etoolbox}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{Voice Intercom: Speaker Recognition with\\Convolutional Neural Networks on Spectrograms}
@@ -38,6 +39,8 @@
 \input{sections/06_final_model}    % P5
 \input{sections/07_conclusions}    % everyone + P5
 
+% compact reference list (small font, no extra space between entries)
+\apptocmd{\thebibliography}{\small\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}{}{}
 \bibliographystyle{plain}
 \bibliography{refs}
 \end{document}
