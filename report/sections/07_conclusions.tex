@@ -34,6 +34,11 @@ entropy was high, i.e.\ when $p$ was close to 0.5. The decision threshold is 0.2
 allowed speakers to repeat while uncertain strangers near 0.26 were decided. The band is now centred on
 the threshold in logit space (Section~\ref{sec:demo}).
 
+\paragraph{Browser audio and short takes.} Browsers record WebM/Opus, which \texttt{soundfile}
+cannot read from memory, so the API writes a temporary file and decodes it with PyAV. Takes of 3\,s
+often left less than one 3\,s clip after silence removal; with 5\,s takes, 15 of 17 allowed test
+recordings were admitted and 2 asked to repeat (3\,s: 9 admitted, 8 repeat or no speech).
+
 \paragraph{The demo admitted silence.} In a live test nobody spoke and the intercom answered ADMIT
 ($p=0.91$). Silence removal is relative to the loudest part of a recording, so in a silent recording the
 room noise was kept as ``speech'', normalised to full scale and shown to a network that had never seen
