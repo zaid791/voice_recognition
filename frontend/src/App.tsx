@@ -13,6 +13,7 @@ import {
   COPY,
   type DemoPhase,
   type PredictResult,
+  RETRY_HINT,
   verdictFromPredict,
 } from './state/demoMachine'
 import './styles/global.css'
@@ -129,6 +130,13 @@ export default function App() {
       soundEngine.playScanStart()
       const result = await runPredict(blob, filename)
       if (session !== sessionRef.current) return
+      const retry = RETRY_HINT[result.verdict]
+      if (retry) {
+        // not sure / nothing said: the door stays shut, ask for another take
+        setPhase('idle')
+        setPredictError(retry)
+        return
+      }
       enterFinaleFlow(result, session)
     } catch {
       if (session !== sessionRef.current) return

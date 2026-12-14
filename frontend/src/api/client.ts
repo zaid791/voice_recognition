@@ -28,8 +28,11 @@ export async function predictAudio(
   }
   const data = await res.json()
   return {
-    class: data.class as number,
+    class: data.class as number | null,
     label: data.label as string,
+    verdict: data.verdict as PredictResult['verdict'],
     confidence: data.confidence as number,
+    p_allowed: data.p_allowed as number,
+    threshold: data.threshold as number,
   }
 }
