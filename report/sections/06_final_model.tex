@@ -43,7 +43,10 @@ decided stranger recordings were admitted (FAR 0.034, against 0.094 per clip); 2
 were asked to repeat. All three admitted strangers are short recordings with a single clip.
 For an intercom, asking to repeat is the safe failure.
 
-\paragraph{Reproducibility.} The README lists every step from a clean clone: install
-\texttt{requirements.txt}, build the clips, spectrograms and split, run the experiments of each
-section (results in \texttt{results/*.csv}, plots in notebooks 03--05) and start
-the demo. All runs use seed 42 and the frozen split in \texttt{data/splits/}.
+The same decision (\texttt{src.demo.Intercom}) also runs behind \emph{Bunker~7}, a playful web
+front end (\texttt{frontend/}, React) with a local API (\texttt{demo\_api/}, FastAPI): the user holds
+the microphone button for 5\,s, the browser uploads the take, and the verdict starts an ``admitted''
+or ``intruder'' animation, while \emph{please repeat} and \emph{no speech} keep the door shut.
+
+\paragraph{Reproducibility.} The README lists every step from a clean clone to the demo; all runs use
+seed 42 and the frozen split in \texttt{data/splits/}, results are in \texttt{results/*.csv}.

@@ -2,11 +2,11 @@
 \section{Network architectures}\label{sec:architectures}
 
 \paragraph{Config-driven builder.}
-Every CNN is assembled from a YAML file in \texttt{configs/architecture/} by
-\texttt{src/model/builder.py}: a stack of convolutional blocks (channels, BatchNorm
+Every CNN is assembled by \texttt{src/model/builder.py} from a YAML file in
+\texttt{configs/architecture/}: a stack of convolutional blocks (channels, BatchNorm
 placement~\cite{ioffe2015batch}, plain or residual~\cite{he2016resnet} block type,
-dropout~\cite{srivastava2014dropout}, activation and weight initialisation), followed by
-global average pooling and a two-class head.
+dropout~\cite{srivastava2014dropout}, activation and weight initialisation), each followed by
+$2{\times}2$ max pooling, then a flatten and a fully connected head (128 units, 2 classes).
 Changing one field produces a new ablation without editing training code.
 All architecture runs below use the default 3\,s log-mel spectrograms, per-clip
 normalisation, Adam (lr~$10^{-3}$), batch size~16, seed~42 and \emph{no} augmentation;
@@ -16,6 +16,7 @@ channel-matched class~0 recordings); the final model of Section~\ref{sec:demo} w
 re-trained on the frozen split.
 
 \begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccc}\toprule
 run & change vs.\ thin baseline & ep & val F1 & test F1 & test FAR / FRR \\\midrule
 \texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.815 & 0.794 & 0.163 / 0.121 \\
@@ -27,7 +28,7 @@ run & change vs.\ thin baseline & ep & val F1 & test F1 & test FAR / FRR \\\midr
 \texttt{dropout\_025\_plain} & \texttt{depth\_4} + dropout 0.25 & 5 & 0.700 & 0.558 & 0.353 / 0.431 \\
 \texttt{relu\_xavier} / \texttt{relu\_uniform} & ReLU, Xavier / uniform init & 5 & 0.841 / 0.845 & 0.858 / 0.884 & --- \\
 \texttt{sigmoid\_*} (3 runs) & sigmoid $\times$ Xavier / He / uniform & 5 & 0.458 & 0.445 & 0.000 / 1.000 \\\bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Architecture ablations (previous split). Macro F1 on validation ranks the screen;
 test FAR/FRR at argmax. Full CSV: \texttt{results/p3\_architectures.csv}.}
 \label{tab:arch}

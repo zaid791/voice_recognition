@@ -23,16 +23,19 @@ In both cases the network did not learn a useful feature and fell back to the ma
 is five times larger). Per-clip normalisation and ReLU fixed it; the final \texttt{depth\_4} trains even
 without normalisation (Section~3).
 
-\paragraph{Data pipeline.} One \texttt{.opus} recording was rejected by \texttt{libsndfile} as
-malformed; the converter now falls back to PyAV. Some allowed speakers recorded one long session
-(several minutes): if it landed in validation or test, the speaker had almost no training audio, and
-cutting it would leak one session into two parts. The split now pins only the longest class-1 recording
-over 120\,s of each speaker to the training set.
+\paragraph{Data pipeline.} One \texttt{.opus} file was rejected by \texttt{libsndfile}; the converter
+now falls back to PyAV. A long session of an allowed speaker in validation or test left them almost no
+training audio, so the longest class-1 recording over 120\,s of each speaker is pinned to train.
 
 \paragraph{``Please repeat'' for the wrong people.} The first demo asked to repeat when the predictive
 entropy was high, i.e.\ when $p$ was close to 0.5. The decision threshold is 0.26, so this rule asked many
 allowed speakers to repeat while uncertain strangers near 0.26 were decided. The band is now centred on
 the threshold in logit space (Section~\ref{sec:demo}).
+
+\paragraph{Browser audio and short takes.} Browsers record WebM/Opus, which \texttt{soundfile}
+cannot read from memory, so the API writes a temporary file and decodes it with PyAV. Takes of 3\,s
+often left less than one 3\,s clip after silence removal; with 5\,s takes, 15 of 17 allowed test
+recordings were admitted and 2 asked to repeat (3\,s: 9 admitted, 8 repeat or no speech).
 
 \paragraph{The demo admitted silence.} In a live test nobody spoke and the intercom answered ADMIT
 ($p=0.91$). Silence removal is relative to the loudest part of a recording, so in a silent recording the
