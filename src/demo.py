@@ -48,11 +48,12 @@ MODEL = Path("models/best.pt")
 CALIBRATION = Path("models/best.json")
 PASSES = 30
 REPEAT_FRACTION = 0.10  # share of validation clips closest to the threshold -> "please repeat"
-VOICE_DB = -45          # a 64 ms frame louder than this (dBFS, before normalization) counts as voice
+VOICE_DB = -50          # a 64 ms frame louder than this (dBFS, before normalization) counts as voice
 MIN_VOICE_SEC = 1.0     # less voice than this -> "NO SPEECH"
 # Why an absolute level: silence removal (as in training) is relative to the loudest part of the
 # recording, so in a silent recording the room noise was kept, normalized to full scale and the
-# network (which never saw pure noise) admitted it. Laptop mic: silence < -55 dBFS, speech -40..-20.
+# network (which never saw pure noise) admitted it. Laptop mic: silence < -55 dBFS, speech -40..-20
+# (sounddevice); in the browser (raw signal, Bunker 7) speech is quieter, median frame about -48.
 
 
 @dataclass
