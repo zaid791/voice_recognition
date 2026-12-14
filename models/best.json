@@ -1,0 +1,10 @@
+{
+  "model": "models/best.pt",
+  "threshold": 0.2584,
+  "repeat_margin": 1.7394,
+  "passes": 30,
+  "repeat_fraction_on_val": 0.1,
+  "chosen_on": "validation set (data/splits/val.txt)",
+  "val_mc_EER": 0.0443,
+  "test_mc_EER": 0.0678
+}
