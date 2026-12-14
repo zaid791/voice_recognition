@@ -89,9 +89,13 @@ export function useMicRecorder() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
+        // Raw microphone signal, like the notebook demo (sounddevice) and the training data.
+        // Browser processing (automatic gain above all) amplifies a silent room until the
+        // backend's absolute voice check (-45 dBFS) takes the noise for speech.
         audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
           channelCount: 1,
         },
       })
