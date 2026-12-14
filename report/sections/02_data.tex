@@ -34,7 +34,7 @@ Total Class~0 (not allowed)               & 844 & 232.8 & 124 \\
 
 \paragraph{Format standardisation.}
 Raw files were collected in heterogeneous formats (\texttt{.m4a}, \texttt{.opus}, \texttt{.mp3}, \texttt{.ogg}, \texttt{.flac}, and \texttt{.wav}).
-To prevent format-specific compression artefacts from acting as another shortcut, all recordings were decoded into uncompressed 16-bit PCM WAV files using \texttt{SoundFileConverter.py} (backed by \texttt{miniaudio}, \texttt{soundfile}, and \texttt{PyAV} for AAC/\texttt{.m4a} without external system binaries) and indexed in \texttt{data/metadata.csv} via \texttt{CSVMaker.py} with fields \texttt{file|class|speaker\_id|audio\_number}.
+To prevent format-specific compression artefacts from acting as another shortcut, all recordings were decoded into uncompressed 16-bit PCM WAV files using \texttt{SoundFileConverter.py} (backed by \texttt{miniaudio}, \texttt{soundfile}, and \texttt{PyAV} for AAC/\texttt{.m4a} without external system binaries) and indexed in \texttt{data/metadata.csv} via \texttt{CSVMaker.py} with the fields \texttt{file}, \texttt{class}, \texttt{speaker\_id} and \texttt{audio\_number}.
 Conversion to mono and resampling to 16\,kHz are performed uniformly during preprocessing so all spectrograms share the same frequency range (up to 8\,kHz).
 
 \begin{figure}[h]\centering
