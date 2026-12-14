@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import io
+import os
+import time
 import logging
 import tempfile
 from pathlib import Path
@@ -114,6 +116,10 @@ class DemoModel:
 
     def predict_bytes(self, data: bytes, filename: str = "audio.webm") -> dict:
         y = load_audio_bytes(data, filename)
+        save_dir = os.environ.get("BUNKER_SAVE_DIR")  # debugging: keep the decoded takes
+        if save_dir:
+            Path(save_dir).mkdir(parents=True, exist_ok=True)
+            sf.write(Path(save_dir) / f"take_{time.strftime('%H%M%S')}.wav", y, SR)
         d = self.intercom.decide(y, SR)
         log.info("predict: %.1f s audio, %.1f s voice (> -45 dBFS), %.1f s after silence removal, "
                  "%d clip(s), p(allowed)=%.2f -> %s", len(y) / SR, voice_seconds(y), d.speech_sec,
