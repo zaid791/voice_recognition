@@ -33,13 +33,13 @@ export const COPY: Record<
 > = {
   idle: {
     banner: 'Speak, Saviour.',
-    hint: `GATE 07 SEALED • PRESS & HOLD MIC FOR ${RECORD_SEC.toFixed(1)}S`,
+    hint: `GATE 07 SEALED • TAP MIC AND SPEAK FOR ${RECORD_SEC.toFixed(1)}S`,
     badge: 'STANDBY',
     crt: 'World Saviour Access // CRT-07',
   },
   listening: {
     banner: 'Listening for clearance…',
-    hint: 'KEEP HOLDING • CAPTURE IN PROGRESS',
+    hint: 'SPEAK NOW • CAPTURE IN PROGRESS',
     badge: 'LIVE',
     crt: 'World Saviour Access // MIC HOT',
   },

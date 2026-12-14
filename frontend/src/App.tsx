@@ -33,7 +33,6 @@ export default function App() {
   const {
     start,
     waitForCapture,
-    releaseEarly,
     cancel,
     holding,
     error: micError,
@@ -142,7 +141,7 @@ export default function App() {
       if (session !== sessionRef.current) return
       clearProgress()
       setPhase('idle')
-      setMicError((prev) => prev ?? `Hold full ${RECORD_SEC.toFixed(1)}s — or check microphone`)
+      setMicError((prev) => prev ?? 'Recording failed — check the microphone and try again')
     }
   }, [
     apiOk,
@@ -157,12 +156,6 @@ export default function App() {
     setPredictError,
   ])
 
-  const onHoldEnd = useCallback(() => {
-    if (phase === 'listening' || phase === 'idle') {
-      releaseEarly()
-      clearProgress()
-    }
-  }, [releaseEarly, phase, clearProgress])
 
   const verdict = last ? verdictFromPredict(last) : null
   const doorOutcome = verdict?.decision ?? null
@@ -296,10 +289,9 @@ export default function App() {
                 holding={holding || phase === 'listening'}
                 judging={phase === 'judging' || phase === 'door'}
                 progress={holdProgress}
-                onHoldStart={() => {
+                onStart={() => {
                   void onHoldStart()
                 }}
-                onHoldEnd={onHoldEnd}
               />
             </div>
           </>

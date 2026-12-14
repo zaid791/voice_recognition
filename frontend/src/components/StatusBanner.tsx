@@ -25,7 +25,7 @@ export function StatusBanner({ phase, detail, holdProgress = 0 }: Props) {
   const copy = COPY[key]
   const hint =
     phase === 'listening'
-      ? `KEEP HOLDING • ${(holdProgress * RECORD_SEC).toFixed(1)}S / ${RECORD_SEC.toFixed(1)}S CAPTURED`
+      ? `SPEAK NOW • ${(holdProgress * RECORD_SEC).toFixed(1)}S / ${RECORD_SEC.toFixed(1)}S CAPTURED`
       : detail
         ? detail.toUpperCase()
         : copy.hint

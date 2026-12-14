@@ -8,8 +8,8 @@ type Props = {
   holding?: boolean
   judging?: boolean
   progress?: number
-  onHoldStart: () => void
-  onHoldEnd: () => void
+  /** One tap starts a fixed RECORD_SEC take; it stops by itself. */
+  onStart: () => void
 }
 
 export function MicButton({
@@ -17,14 +17,13 @@ export function MicButton({
   holding,
   judging,
   progress = 0,
-  onHoldStart,
-  onHoldEnd,
+  onStart,
 }: Props) {
   const label = judging
     ? 'Verifying voiceprint…'
     : holding
-      ? 'Keep holding…'
-      : `Hold to speak (${RECORD_SEC}s)`
+      ? 'Listening… speak now'
+      : `Tap and speak (${RECORD_SEC}s)`
 
   const offset = RING_C * (1 - Math.min(1, Math.max(0, progress)))
 
@@ -89,15 +88,10 @@ export function MicButton({
           className={`mic-btn ${holding ? 'mic-btn--hot' : ''} ${judging ? 'mic-btn--judging' : ''}`}
           disabled={disabled || judging}
           aria-label={label}
-          onContextMenu={(e) => e.preventDefault()}
-          onPointerDown={(e) => {
-            if (disabled || judging) return
-            e.preventDefault()
-            e.currentTarget.setPointerCapture(e.pointerId)
-            onHoldStart()
+          onClick={() => {
+            if (disabled || judging || holding) return
+            onStart()
           }}
-          onPointerUp={onHoldEnd}
-          onPointerCancel={onHoldEnd}
         >
           <span className="material-symbols-outlined mic-btn__icon" aria-hidden>
             {judging ? 'hourglass_top' : holding ? 'graphic_eq' : 'mic'}
