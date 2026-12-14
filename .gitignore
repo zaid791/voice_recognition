@@ -12,6 +12,7 @@ __pycache__/
 # models/best.pt is the one model used by the demo, kept in git so it works after a clone
 models/*
 !models/best.pt
+!models/best.json
 
 # macOS
 .DS_Store
