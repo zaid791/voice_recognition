@@ -56,14 +56,53 @@ notebooks/
   03_eda_dataset.ipynb        EDA of the Milestone 2 dataset
   04_model_exploration.ipynb  model-based exploration (hard samples, embeddings)
   05_training_evaluation.ipynb  optimizers, threshold, MC dropout, transfer learning, final model, noise / reverb
+  06_demo.ipynb               interactive intercom demo (microphone)
   build_p2_notebooks.py       regenerates notebooks 03 and 04
   build_p4_notebook.py        builds and executes notebook 05
+  build_demo_notebook.py      builds notebook 06
 results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
                   p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
-models/           trained networks (generated, not in git) – except best.pt, the model of the demo
+models/           trained networks (generated, not in git) – except best.pt + best.json (model and thresholds of the demo)
 demo_api/         Bunker 7 FastAPI live-predict service
 frontend/         Bunker 7 Vite + React UI
 ```
+
+## Demo
+
+Both entry points use the same decision logic (`src.demo.Intercom`): `models/best.pt` plus thresholds in
+`models/best.json` (validation EER). Audio is preprocessed like training; every **3 s** clip is scored with
+**30× MC dropout** and the mean p(allowed) yields **ADMIT**, **DENY**, **please repeat** (near the threshold),
+or **no speech** (less than ~1 s of voice). On whole test recordings: no allowed person denied, 3 of 89 decided
+stranger recordings admitted (FAR 0.034); 12 % of the allowed and 27 % of the strangers are asked to repeat.
+On macOS allow microphone access for the terminal / Jupyter / browser.
+
+### Notebook / CLI
+
+```bash
+pip install -r requirements.txt
+jupyter notebook notebooks/06_demo.ipynb      # run the "Listen" cell and speak for 5 s
+python -m src.demo --listen 5                 # the same from the terminal
+python -m src.demo path/to/recording.m4a      # decide for an audio file
+```
+
+### Live UI (Bunker 7)
+
+Cartoon bunker frontend: hold the mic for a **full 5 seconds** while speaking (after silence removal a shorter
+take often has less than one 3 s speech clip). **ADMIT** → Earth saved cutscene; **DENY** → Earth doomed;
+**REPEAT** / **NO SPEECH** → stay on the mic with a hint (door stays shut).
+Details: [`demo_api/README.md`](demo_api/README.md). Override checkpoint with `BUNKER_CHECKPOINT` if needed.
+
+```bash
+# terminal 1 — API
+source .venv/bin/activate
+uvicorn demo_api.main:app --reload --port 8000
+
+# terminal 2 — UI
+cd frontend && npm install && npm run dev
+```
+
+Open http://127.0.0.1:5173, allow the microphone, then **press and hold** for 5 s.
+Health check: `curl -s http://127.0.0.1:8000/health`.
 
 ## How to run
 
@@ -77,27 +116,6 @@ python -m src.preprocessing.preprocess all   # wav → clips → spectrograms
 python -m src.model.train                    # split → training → metrics
 ```
 
-### Live demo (Bunker 7)
-
-Cartoon bunker UI: hold the mic for a **full 3 seconds** while speaking.
-Teammate voice (class 1) → Earth saved cutscene; anyone else → Earth doomed.
-Details: [`demo_api/README.md`](demo_api/README.md).
-
-Requires `models/best.pt` (in git; or set `BUNKER_CHECKPOINT`).
-
-```bash
-# terminal 1 — API
-source .venv/bin/activate
-uvicorn demo_api.main:app --reload --port 8000
-
-# terminal 2 — UI
-cd frontend && npm install && npm run dev
-```
-
-Open http://127.0.0.1:5173, allow the microphone, then **press and hold** the button for 5 s while speaking.
-The API decides exactly like notebook 06 (`src/demo.py`): validation threshold, MC dropout,
-*please repeat* near the threshold and *no speech* without voice.
-Health check: `curl -s http://127.0.0.1:8000/health`.
 
 Preprocessing options (experiments #1 and #2):
 
