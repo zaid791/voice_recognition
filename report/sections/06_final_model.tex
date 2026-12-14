@@ -33,7 +33,7 @@ Section~\ref{sec:mc}). The mean $p(\text{allowed})$ over all passes and clips is
 threshold 0.258, the EER point of the MC scores on the validation set. Because wrong decisions lie close
 to the threshold, the demo answers in four ways: \textbf{ADMIT}, \textbf{DENY}, \textbf{please repeat}
 when $|\mathrm{logit}(p)-\mathrm{logit}(0.258)| < 1.74$ (a band that holds 10\,\% of the validation clips),
-and \textbf{no speech} when less than 1\,s of the recording is louder than $-45$\,dBFS (Section~\ref{sec:roadblocks}). The notebook prints the verdict, the
+and \textbf{no speech} when less than 1\,s of the recording is louder than $-50$\,dBFS (Section~\ref{sec:roadblocks}). The notebook prints the verdict, the
 score and a confidence $\sigma(\text{margin})$, and plots the spectrogram with the score of every clip.
 Both thresholds are stored in \texttt{models/best.json} and were chosen on validation only.
 
