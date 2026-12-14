@@ -1,6 +1,9 @@
 # Bunker 7 Demo API
 
-Local FastAPI service: mic audio → class 0/1 for the frontend.
+Local FastAPI service: mic audio → decision of the intercom for the frontend.
+The decision is `src.demo.Intercom` (the same as notebook 06): every 3 s clip × 30 MC-dropout
+passes → mean p(allowed) vs. the validation-EER threshold in `models/best.json` →
+`ADMIT` / `DENY` / `REPEAT` (close to the threshold) / `NO SPEECH`.
 
 ## Setup
 
@@ -16,7 +19,8 @@ pip install -r requirements.txt
 ```
 
 Default checkpoint: `models/best.pt`  
-Override: `BUNKER_CHECKPOINT=/path/to.pt BUNKER_DEVICE=cpu`
+Override: `BUNKER_CHECKPOINT=/path/to.pt BUNKER_DEVICE=cpu` (the thresholds in `models/best.json`
+were chosen for `models/best.pt`)
 
 ## Run
 
@@ -25,7 +29,8 @@ uvicorn demo_api.main:app --reload --port 8000
 ```
 
 - Health: `GET http://127.0.0.1:8000/health`
-- Predict: `POST http://127.0.0.1:8000/predict` with form field `audio` (file)
+- Predict: `POST http://127.0.0.1:8000/predict` with form field `audio` (file) →
+  `{class: 1 | 0 | null, label, verdict, confidence, p_allowed, threshold, clips}`
 
 ```bash
 curl -s http://127.0.0.1:8000/health

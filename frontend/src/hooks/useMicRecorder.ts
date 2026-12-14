@@ -1,7 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 
-/** Must match training CLIP_SEC — shorter live clips misclassify saviours. */
-const RECORD_MS = 3000
+/** Length of one take. The backend cuts it into 3 s clips (training CLIP_SEC) after silence
+ * removal and averages them: 5 s leave enough speech for at least one clip; with 3 s, many
+ * takes of allowed speakers ended as "please repeat" / "no speech". */
+export const RECORD_SEC = 5
+export const RECORD_MS = RECORD_SEC * 1000
 
 function pickMimeType(): string {
   const candidates = [
@@ -160,7 +163,7 @@ export function useMicRecorder() {
       recorder.start(250)
       setHolding(true)
 
-      // Fixed 3s window (training clip length); must still be holding at the end
+      // Fixed RECORD_SEC window; must still be holding at the end
       recordTimerRef.current = window.setTimeout(() => {
         if (session !== sessionRef.current) return
         if (!heldRef.current) return
@@ -187,14 +190,14 @@ export function useMicRecorder() {
     unlock()
   }, [])
 
-  /** Resolves when the 3s hold completes successfully. */
+  /** Resolves when the full hold completes successfully. */
   const waitForCapture = useCallback((): Promise<Capture> => {
     return new Promise((resolve, reject) => {
       captureWaiterRef.current = { resolve, reject }
     })
   }, [])
 
-  /** Early release — cancel the in-progress 3s take. */
+  /** Early release — cancel the in-progress take. */
   const releaseEarly = useCallback(() => {
     if (!heldRef.current) return
     heldRef.current = false

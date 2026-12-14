@@ -1,3 +1,5 @@
+import { RECORD_SEC } from '../hooks/useMicRecorder'
+
 export type DemoPhase =
   | 'idle'
   | 'listening'
@@ -31,7 +33,7 @@ export const COPY: Record<
 > = {
   idle: {
     banner: 'Speak, Saviour.',
-    hint: 'GATE 07 SEALED • PRESS & HOLD MIC FOR 3.0S',
+    hint: `GATE 07 SEALED • PRESS & HOLD MIC FOR ${RECORD_SEC.toFixed(1)}S`,
     badge: 'STANDBY',
     crt: 'World Saviour Access // CRT-07',
   },

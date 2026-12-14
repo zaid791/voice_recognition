@@ -1,3 +1,4 @@
+import { RECORD_SEC } from '../hooks/useMicRecorder'
 import './MicButton.css'
 
 const RING_C = 364.4
@@ -23,7 +24,7 @@ export function MicButton({
     ? 'Verifying voiceprint…'
     : holding
       ? 'Keep holding…'
-      : 'Hold to speak (3s)'
+      : `Hold to speak (${RECORD_SEC}s)`
 
   const offset = RING_C * (1 - Math.min(1, Math.max(0, progress)))
 

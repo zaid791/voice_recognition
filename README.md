@@ -94,7 +94,9 @@ uvicorn demo_api.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://127.0.0.1:5173, allow the microphone, then **press and hold** the button for 3s.
+Open http://127.0.0.1:5173, allow the microphone, then **press and hold** the button for 5 s while speaking.
+The API decides exactly like notebook 06 (`src/demo.py`): validation threshold, MC dropout,
+*please repeat* near the threshold and *no speech* without voice.
 Health check: `curl -s http://127.0.0.1:8000/health`.
 
 Preprocessing options (experiments #1 and #2):
