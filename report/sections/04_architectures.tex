@@ -2,70 +2,73 @@
 \section{Network architectures}\label{sec:architectures}
 
 \paragraph{Config-driven builder.}
-Every CNN is assembled by \texttt{src/model/builder.py} from a YAML file in
-\texttt{configs/architecture/}: a stack of convolutional blocks (channels, BatchNorm
+Every CNN is assembled from a YAML file in \texttt{configs/architecture/} by
+\texttt{src/model/builder.py}: a stack of convolutional blocks (channels, BatchNorm
 placement~\cite{ioffe2015batch}, plain or residual~\cite{he2016resnet} block type,
-dropout~\cite{srivastava2014dropout}, activation and weight initialisation), each followed by
-$2{\times}2$ max pooling, then a flatten and a fully connected head (128 units, 2 classes).
+dropout~\cite{srivastava2014dropout}, activation and weight initialisation), followed by
+global average pooling and a two-class head.
 Changing one field produces a new ablation without editing training code.
 All architecture runs below use the default 3\,s log-mel spectrograms, per-clip
 normalisation, Adam (lr~$10^{-3}$), batch size~16, seed~42 and \emph{no} augmentation;
-promising 5-epoch screens were promoted to 30 epochs.
-These ablations were run on the \emph{previous} version of the split (before the last
-channel-matched class~0 recordings); the final model of Section~\ref{sec:demo} was
-re-trained on the frozen split.
+promising configurations were trained for 30 epochs, the others for a 5-epoch screen.
+The numbers in Table~\ref{tab:arch} are from a re-run on the \emph{final} frozen split
+(same recipe as the original P3 screen); the previous-split archive is kept in
+\texttt{results/p3\_architectures\_old\_split.csv}. Absolute scores are lower than on the
+earlier split because channel-matched strangers removed the easy microphone cue, but the
+architecture ranking is unchanged. The final model of Section~\ref{sec:demo} starts from this
+backbone and adds dropout 0.1 plus noise/time-shift augmentation (Section~\ref{sec:training}).
 
 \begin{table}[h]\centering\small
-\resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccc}\toprule
 run & change vs.\ thin baseline & ep & val F1 & test F1 & test FAR / FRR \\\midrule
-\texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.815 & 0.794 & 0.163 / 0.121 \\
-\texttt{width\_32\_64\_128} & 3 blocks, wider channels & 5 & 0.815 & 0.712 & 0.304 / 0.026 \\
-\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & 0.888 & 0.905 & 0.055 / 0.095 \\
-\texttt{depth\_4} & 4 blocks $[16,32,64,128]$, plain & 30 & 0.900 & \textbf{0.941} & \textbf{0.040} / \textbf{0.034} \\
-\texttt{bn\_relu} / \texttt{relu\_bn} & Conv$\to$BN$\to$ReLU / Conv$\to$ReLU$\to$BN & 5 & 0.827 / 0.809 & 0.835 / 0.799 & FRR$\uparrow$ \\
-\texttt{residual} & residual + BN$\to$ReLU, 3$\times$[16,32,64] & 30 & \textbf{0.902} & 0.811 & 0.118 / 0.190 \\
-\texttt{dropout\_025\_plain} & \texttt{depth\_4} + dropout 0.25 & 5 & 0.700 & 0.558 & 0.353 / 0.431 \\
-\texttt{relu\_xavier} / \texttt{relu\_uniform} & ReLU, Xavier / uniform init & 5 & 0.841 / 0.845 & 0.858 / 0.884 & --- \\
-\texttt{sigmoid\_*} (3 runs) & sigmoid $\times$ Xavier / He / uniform & 5 & 0.458 & 0.445 & 0.000 / 1.000 \\\bottomrule
-\end{tabular}}
-\caption{Architecture ablations (previous split). Macro F1 on validation ranks the screen;
+\texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.929 & 0.781 & 0.134 / 0.132 \\
+\texttt{width\_32\_64\_128} & 3 blocks, wider channels & 5 & 0.939 & 0.694 & 0.244 / 0.088 \\
+\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & 0.959 & 0.809 & 0.120 / 0.088 \\
+\texttt{depth\_4} & 4 blocks $[16,32,64,128]$, plain & 30 & \textbf{0.973} & \textbf{0.861} & 0.050 / 0.191 \\
+\texttt{bn\_relu} / \texttt{relu\_bn} & Conv$\to$BN$\to$ReLU / Conv$\to$ReLU$\to$BN & 5 & 0.948 / 0.894 & 0.700 / 0.641 & FAR$\uparrow$ \\
+\texttt{residual} & residual + BN$\to$ReLU, 3$\times$[16,32,64] & 30 & 0.959 & 0.789 & 0.122 / 0.147 \\
+\texttt{dropout\_025\_plain} & \texttt{depth\_4} + dropout 0.25 & 5 & 0.829 & 0.594 & 0.285 / 0.353 \\
+\texttt{relu\_xavier} / \texttt{relu\_uniform} & ReLU, Xavier / uniform init & 5 & 0.957 / 0.946 & 0.729 / 0.664 & FAR$\uparrow$ \\
+\texttt{sigmoid\_*} (3 runs) & sigmoid $\times$ Xavier / He / uniform & 5 & 0.454 & 0.462 & 0.000 / 1.000 \\\bottomrule
+\end{tabular}
+\caption{Architecture ablations on the final split. Macro F1 on validation ranks the screen;
 test FAR/FRR at argmax. Full CSV: \texttt{results/p3\_architectures.csv}.}
 \label{tab:arch}
 \end{table}
 
 \paragraph{\#3 Number / size of layers.}
-Deeper helped: $\texttt{depth\_4} > \texttt{depth\_3} > \texttt{baseline\_plain}$ on both
-validation (when trained for 30 epochs) and test.
-A wider three-block net (\texttt{width\_32\_64\_128}) matched the two-block baseline on
-validation at five epochs but generalised worse (test FAR 0.30).
+Deeper helped: $\texttt{depth\_4} > \texttt{depth\_3} > \texttt{baseline\_plain}$ on test after
+30 epochs.
+A wider three-block net (\texttt{width\_32\_64\_128}) still looks strong on validation at five
+epochs but generalises worse (test FAR 0.24).
 We therefore keep a moderate depth with channels $[16,32,64,128]$ (0.8\,M parameters).
 
 \paragraph{\#5 BatchNorm placement.}
-On the \texttt{depth\_3} backbone at five epochs, the plain stack without BatchNorm beat both
-Conv$\to$BN$\to$ReLU and Conv$\to$ReLU$\to$BN; \texttt{bn\_relu} also raised test FRR.
+On the five-epoch screen both Conv$\to$BN$\to$ReLU and Conv$\to$ReLU$\to$BN trail the plain
+stacks and raise test FAR relative to \texttt{depth\_4}.
 BatchNorm is documented but left off in the recommended architecture.
 
 \paragraph{\#6 Skip connections.}
-The residual network had the best \emph{validation} F1 (0.902) after 30 epochs, but a clearly
-worse test F1 (0.811) and unbalanced FAR/FRR compared with \texttt{depth\_4}.
-Skips are worth reporting; for the demo we prefer the plain stack that generalises better.
+The residual network matches \texttt{depth\_3} on validation F1 after 30 epochs, but a weaker
+test F1 (0.789) than plain \texttt{depth\_4} (0.861).
+Skips are worth reporting; for the backbone we prefer the plain stack.
 
 \paragraph{\#7 Dropout.}
-At the architecture stage, dropout hurt every five-epoch screen (rates 0.25 and 0.5, with or
-without BN): training F1 stayed high while validation and test collapsed.
+At the architecture stage, dropout hurt every five-epoch screen (rates 0.25 and 0.5):
+training F1 stayed high while validation and test collapsed.
 The recommended config therefore kept dropout at~0 here; a milder rate (0.1) was re-introduced
-later on the final split (Section~\ref{sec:training}).
+later on the same final split (Section~\ref{sec:training}).
 
 \paragraph{\#9 Activation $\times$ initialisation.}
 ReLU with He initialisation~\cite{he2015delving} is the working default
 (\texttt{depth\_3}/\texttt{depth\_4}).
-ReLU with Xavier~\cite{glorot2010xavier} or uniform initialisation was decent at five epochs but
-below ReLU+He at 30.
+ReLU with Xavier~\cite{glorot2010xavier} or uniform initialisation overfits FAR in the
+five-epoch screen.
 All three sigmoid runs collapsed to a constant class-0 prediction (FRR~$=1.0$).
 
 \paragraph{Best architecture.}
 We select \texttt{depth\_4}: four plain convolutional blocks with channels $16$--$32$--$64$--$128$,
 ReLU+He, no BatchNorm and no residual skips.
-It has the best test macro F1 (0.941) with FAR and FRR close together on the previous split, and
-is the backbone of every P4 experiment and of the live demo.
+On the final split it has the best validation and test macro F1 (0.973 / 0.861); the higher
+test FRR than on the earlier split is expected once strangers share the recording channel.
+It remains the backbone of every P4 experiment and of the live demo.

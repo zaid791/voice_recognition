@@ -60,8 +60,8 @@ notebooks/
   build_p2_notebooks.py       regenerates notebooks 03 and 04
   build_p4_notebook.py        builds and executes notebook 05
   build_demo_notebook.py      builds notebook 06
-results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3),
-                  p4_experiments.csv, p4_mc_dropout.csv, p4_robustness.csv (P4)
+results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3, final split),
+                  p3_architectures_old_split.csv (P3 archive), p4_*.csv (P4)
 models/           trained networks (generated, not in git) – except best.pt + best.json (model and thresholds of the demo)
 demo_api/         Bunker 7 FastAPI live-predict service
 frontend/         Bunker 7 Vite + React UI
@@ -87,7 +87,7 @@ python -m src.demo path/to/recording.m4a      # decide for an audio file
 
 ### Live UI (Bunker 7)
 
-Cartoon bunker frontend: tap the mic once and speak for **5 seconds** (it stops by itself) (after silence removal a shorter
+Cartoon bunker frontend: hold the mic for a **full 5 seconds** while speaking (after silence removal a shorter
 take often has less than one 3 s speech clip). **ADMIT** → Earth saved cutscene; **DENY** → Earth doomed;
 **REPEAT** / **NO SPEECH** → stay on the mic with a hint (door stays shut).
 Details: [`demo_api/README.md`](demo_api/README.md). Override checkpoint with `BUNKER_CHECKPOINT` if needed.
@@ -101,7 +101,7 @@ uvicorn demo_api.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://127.0.0.1:5173, allow the microphone, then **tap the mic** and speak for 5 s.
+Open http://127.0.0.1:5173, allow the microphone, then **press and hold** for 5 s.
 Health check: `curl -s http://127.0.0.1:8000/health`.
 
 ## How to run
@@ -269,5 +269,6 @@ test set at the validation EER threshold. Details, plots and findings: `notebook
 - **Overfitting:** train F1 ≈ 0.99 against ≈ 0.88 on test; dropout and augmentation reduce the gap but do not close it.
 - **Reverberation:** no model saw reverberant speech in training; in a reverberant room (RT60 ≥ 0.6 s) about 30 % of
   strangers' clips are accepted (see P4 results).
-- **Experiments of P2 / P3** were run on the previous version of the split (before the last recordings); the final
-  models of P4 were re-trained and evaluated on the final split.
+- **P2 experiments** were run on the previous version of the split; **P3** architecture ablations were re-run on the
+  final split (`results/p3_architectures.csv`; previous-split archive in `p3_architectures_old_split.csv`). P4
+  models were trained and evaluated on the final split.
