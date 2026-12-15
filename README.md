@@ -87,7 +87,7 @@ python -m src.demo path/to/recording.m4a      # decide for an audio file
 
 ### Live UI (Bunker 7)
 
-Cartoon bunker frontend: hold the mic for a **full 5 seconds** while speaking (after silence removal a shorter
+Cartoon bunker frontend: tap the mic once and speak for **5 seconds** (it stops by itself) (after silence removal a shorter
 take often has less than one 3 s speech clip). **ADMIT** → Earth saved cutscene; **DENY** → Earth doomed;
 **REPEAT** / **NO SPEECH** → stay on the mic with a hint (door stays shut).
 Details: [`demo_api/README.md`](demo_api/README.md). Override checkpoint with `BUNKER_CHECKPOINT` if needed.
@@ -101,7 +101,7 @@ uvicorn demo_api.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://127.0.0.1:5173, allow the microphone, then **press and hold** for 5 s.
+Open http://127.0.0.1:5173, allow the microphone, then **tap the mic** and speak for 5 s.
 Health check: `curl -s http://127.0.0.1:8000/health`.
 
 ## How to run
