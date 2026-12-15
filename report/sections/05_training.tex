@@ -3,7 +3,7 @@
 % details and plots: notebooks/05_training_evaluation.ipynb. Figure: report/figures/make_p4_figures.py
 \section{Training and evaluation}\label{sec:training}
 
-\paragraph{Setup.} Unless stated otherwise, every network is the best architecture of the previous
+\paragraph{Setup.} Unless stated otherwise, every network is the backbone chosen in the previous
 section, \texttt{depth\_4} (four convolutional blocks with 16--128 channels, 0.8\,M parameters), trained
 for 30 epochs with batch size 16 and a class-weighted cross-entropy loss (class~1 is about five times
 rarer); the epoch with the best validation macro F1 is kept. All runs use the final split (see the data

@@ -10,62 +10,71 @@ $2{\times}2$ max pooling, then a flatten and a fully connected head (128 units, 
 Changing one field produces a new ablation without editing training code.
 All architecture runs below use the default 3\,s log-mel spectrograms, per-clip
 normalisation, Adam (lr~$10^{-3}$), batch size~16, seed~42 and \emph{no} augmentation;
-promising 5-epoch screens were promoted to 30 epochs.
-These ablations were run on the \emph{previous} version of the split (before the last
-channel-matched class~0 recordings); the final model of Section~\ref{sec:demo} was
-re-trained on the frozen split.
+promising configurations were trained for 30 epochs, the others for a 5-epoch screen.
+The numbers in Table~\ref{tab:arch} are from a re-run on the \emph{final} frozen split
+(train/val/test clips $3030$/$915$/$776$; same recipe as the original P3 screen); the
+previous-split archive is kept in \texttt{results/p3\_architectures\_old\_split.csv}.
+Absolute scores are lower than on the earlier split because channel-matched strangers
+removed the easy microphone cue. The final model of Section~\ref{sec:demo} starts from the
+\texttt{depth\_4} backbone and adds dropout 0.1 plus noise/time-shift augmentation
+(Section~\ref{sec:training}).
 
 \begin{table}[h]\centering\small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccc}\toprule
 run & change vs.\ thin baseline & ep & val F1 & test F1 & test FAR / FRR \\\midrule
-\texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.815 & 0.794 & 0.163 / 0.121 \\
-\texttt{width\_32\_64\_128} & 3 blocks, wider channels & 5 & 0.815 & 0.712 & 0.304 / 0.026 \\
-\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & 0.888 & 0.905 & 0.055 / 0.095 \\
-\texttt{depth\_4} & 4 blocks $[16,32,64,128]$, plain & 30 & 0.900 & \textbf{0.941} & \textbf{0.040} / \textbf{0.034} \\
-\texttt{bn\_relu} / \texttt{relu\_bn} & Conv$\to$BN$\to$ReLU / Conv$\to$ReLU$\to$BN & 5 & 0.827 / 0.809 & 0.835 / 0.799 & FRR$\uparrow$ \\
-\texttt{residual} & residual + BN$\to$ReLU, 3$\times$[16,32,64] & 30 & \textbf{0.902} & 0.811 & 0.118 / 0.190 \\
-\texttt{dropout\_025\_plain} & \texttt{depth\_4} + dropout 0.25 & 5 & 0.700 & 0.558 & 0.353 / 0.431 \\
-\texttt{relu\_xavier} / \texttt{relu\_uniform} & ReLU, Xavier / uniform init & 5 & 0.841 / 0.845 & 0.858 / 0.884 & --- \\
-\texttt{sigmoid\_*} (3 runs) & sigmoid $\times$ Xavier / He / uniform & 5 & 0.458 & 0.445 & 0.000 / 1.000 \\\bottomrule
+\texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.861 & 0.831 & 0.115 / 0.133 \\
+\texttt{width\_32\_64\_128} & 3 blocks, wider channels & 5 & 0.892 & 0.792 & 0.102 / 0.280 \\
+\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & 0.882 & \textbf{0.860} & 0.056 / 0.220 \\
+\texttt{depth\_4} & 4 blocks $[16,32,64,128]$, plain & 30 & 0.874 & 0.849 & 0.096 / 0.133 \\
+\texttt{bn\_relu} / \texttt{relu\_bn} & Conv$\to$BN$\to$ReLU / Conv$\to$ReLU$\to$BN & 5 & 0.787 / 0.800 & 0.749 / 0.811 & FRR$\uparrow$ \\
+\texttt{residual} & residual + BN$\to$ReLU, 3$\times$[16,32,64] & 30 & 0.879 & 0.828 & 0.104 / 0.173 \\
+\texttt{dropout\_025\_plain} & \texttt{depth\_4} + dropout 0.25 & 5 & 0.647 & 0.632 & 0.380 / 0.113 \\
+\texttt{relu\_xavier} / \texttt{relu\_uniform} & ReLU, Xavier / uniform init & 5 & 0.864 / 0.854 & 0.860 / 0.834 & --- \\
+\texttt{sigmoid\_*} (3 runs) & sigmoid $\times$ Xavier / He / uniform & 5 & 0.474 & 0.447 & 0.000 / 1.000 \\\bottomrule
 \end{tabular}}
-\caption{Architecture ablations (previous split). Macro F1 on validation ranks the screen;
+\caption{Architecture ablations on the final split (776 test clips). Macro F1 on validation ranks the screen;
 test FAR/FRR at argmax. Full CSV: \texttt{results/p3\_architectures.csv}.}
 \label{tab:arch}
 \end{table}
 
 \paragraph{\#3 Number / size of layers.}
-Deeper helped: $\texttt{depth\_4} > \texttt{depth\_3} > \texttt{baseline\_plain}$ on both
-validation (when trained for 30 epochs) and test.
-A wider three-block net (\texttt{width\_32\_64\_128}) matched the two-block baseline on
-validation at five epochs but generalised worse (test FAR 0.30).
-We therefore keep a moderate depth with channels $[16,32,64,128]$ (0.8\,M parameters).
+After 30 epochs the plain stacks beat the thin baseline on test
+($\texttt{depth\_3}$ 0.860, $\texttt{depth\_4}$ 0.849, $\texttt{baseline\_plain}$ 0.831).
+\texttt{depth\_3} leads slightly on both val and test macro F1; \texttt{depth\_4} has the
+lower test FRR (0.133 vs.\ 0.220).
+A wider three-block net (\texttt{width\_32\_64\_128}) tops the five-epoch validation screen
+but generalises worse (test FRR 0.28).
+We therefore keep a moderate depth with channels $[16,32,64,128]$ (0.8\,M parameters) as the
+downstream backbone.
 
 \paragraph{\#5 BatchNorm placement.}
-On the \texttt{depth\_3} backbone at five epochs, the plain stack without BatchNorm beat both
-Conv$\to$BN$\to$ReLU and Conv$\to$ReLU$\to$BN; \texttt{bn\_relu} also raised test FRR.
+On the five-epoch screen both Conv$\to$BN$\to$ReLU and Conv$\to$ReLU$\to$BN trail the plain
+30-epoch stacks; \texttt{bn\_relu} in particular raises test FRR sharply (0.527).
 BatchNorm is documented but left off in the recommended architecture.
 
 \paragraph{\#6 Skip connections.}
-The residual network had the best \emph{validation} F1 (0.902) after 30 epochs, but a clearly
-worse test F1 (0.811) and unbalanced FAR/FRR compared with \texttt{depth\_4}.
-Skips are worth reporting; for the demo we prefer the plain stack that generalises better.
+The residual network is close to \texttt{depth\_3} on validation F1 after 30 epochs, but a weaker
+test F1 (0.828) than plain \texttt{depth\_3}/\texttt{depth\_4}.
+Skips are worth reporting; for the backbone we prefer the plain stack.
 
 \paragraph{\#7 Dropout.}
-At the architecture stage, dropout hurt every five-epoch screen (rates 0.25 and 0.5, with or
-without BN): training F1 stayed high while validation and test collapsed.
+At the architecture stage, dropout hurt every five-epoch screen (rates 0.25 and 0.5):
+training F1 stayed high while validation and test collapsed.
 The recommended config therefore kept dropout at~0 here; a milder rate (0.1) was re-introduced
-later on the final split (Section~\ref{sec:training}).
+later on the same final split (Section~\ref{sec:training}).
 
 \paragraph{\#9 Activation $\times$ initialisation.}
 ReLU with He initialisation~\cite{he2015delving} is the working default
 (\texttt{depth\_3}/\texttt{depth\_4}).
-ReLU with Xavier~\cite{glorot2010xavier} or uniform initialisation was decent at five epochs but
-below ReLU+He at 30.
+ReLU with Xavier~\cite{glorot2010xavier} or uniform initialisation is competitive in the
+five-epoch screen (Xavier test F1 0.860) but was not promoted over the longer plain runs.
 All three sigmoid runs collapsed to a constant class-0 prediction (FRR~$=1.0$).
 
 \paragraph{Best architecture.}
-We select \texttt{depth\_4}: four plain convolutional blocks with channels $16$--$32$--$64$--$128$,
-ReLU+He, no BatchNorm and no residual skips.
-It has the best test macro F1 (0.941) with FAR and FRR close together on the previous split, and
-is the backbone of every P4 experiment and of the live demo.
+On pure architecture metrics we would pick \texttt{depth\_3} (best val/test macro F1 on the
+final split). We keep \texttt{depth\_4} as the P4/demo backbone for continuity with the earlier
+screen and the shipped checkpoint: four plain convolutional blocks with channels
+$16$--$32$--$64$--$128$, ReLU+He, no BatchNorm and no residual skips
+(val/test F1 0.874 / 0.849; test FAR/FRR 0.096 / 0.133).
+It remains the starting point of every P4 experiment and of the live demo.
