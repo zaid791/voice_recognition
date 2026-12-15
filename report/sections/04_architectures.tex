@@ -25,7 +25,7 @@ removed the easy microphone cue. The final model of Section~\ref{sec:demo} start
 run & change vs.\ thin baseline & ep & val F1 & test F1 & test FAR / FRR \\\midrule
 \texttt{baseline\_plain} & 2 blocks $[16,32]$ & 5 & 0.861 & 0.831 & 0.115 / 0.133 \\
 \texttt{width\_32\_64\_128} & 3 blocks, wider channels & 5 & 0.892 & 0.792 & 0.102 / 0.280 \\
-\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & \textbf{0.882} & \textbf{0.860} & 0.056 / 0.220 \\
+\texttt{depth\_3} & 3 blocks $[16,32,64]$, plain & 30 & 0.882 & \textbf{0.860} & 0.056 / 0.220 \\
 \texttt{depth\_4} & 4 blocks $[16,32,64,128]$, plain & 30 & 0.874 & 0.849 & 0.096 / 0.133 \\
 \texttt{bn\_relu} / \texttt{relu\_bn} & Conv$\to$BN$\to$ReLU / Conv$\to$ReLU$\to$BN & 5 & 0.787 / 0.800 & 0.749 / 0.811 & FRR$\uparrow$ \\
 \texttt{residual} & residual + BN$\to$ReLU, 3$\times$[16,32,64] & 30 & 0.879 & 0.828 & 0.104 / 0.173 \\
