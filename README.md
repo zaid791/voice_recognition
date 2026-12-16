@@ -191,7 +191,8 @@ Measured separately on the train, validation and test sets:
 - **FRR** (False Rejection Ratio): class-1 samples rejected as class 0, divided by the number of class-1 samples
 - **macro F1**
 
-FAR and FRR are equally important and should stay close to each other.
+A false accept (a stranger let in) is the worse error, but FAR and FRR are kept close to each other: with only 89
+allowed validation clips a cost-weighted threshold would be unstable. In the demo, borderline cases get "please repeat".
 
 - **EER** (Equal Error Rate): FAR = FRR point of the FAR/FRR-vs-threshold curve; does not depend on a threshold and is used to rank models on validation
 - the **decision threshold** is the EER threshold of the validation set, applied unchanged to the test set (`argmax` = fixed 0.5 is reported as well)
