@@ -8,7 +8,8 @@ section, \texttt{depth\_4} (four convolutional blocks with 16--128 channels, 0.8
 for 30 epochs with batch size 16 and a class-weighted cross-entropy loss (class~1 is about five times
 rarer); the epoch with the best validation macro F1 is kept. All runs use the final split (see the data
 section): 915 validation clips (89 allowed) and 776 test clips (150 allowed). The network outputs a score
-$p(\text{allowed})$. Because FAR and FRR should be close, the decision threshold is the \emph{equal error
+$p(\text{allowed})$. A false accept is the worse error, but a cost-weighted threshold would rest on a
+handful of the 89 allowed validation clips; we therefore keep FAR and FRR close and use the \emph{equal error
 rate} (EER) point of the validation set, applied unchanged to the test set. Models are ranked by
 validation EER, so the test set is never used for a choice. One allowed validation clip is 1.1\,\% FRR,
 hence differences of 1--2 points are within noise.

@@ -60,7 +60,8 @@ notebooks/
   build_p2_notebooks.py       regenerates notebooks 03 and 04
   build_p4_notebook.py        builds and executes notebook 05
   build_demo_notebook.py      builds notebook 06
-results/          p2_experiments.csv (#1, #2), p3_architectures.csv (P3, final split),
+results/          p2_experiments_depth4.csv (#1, #2, final split), p2_experiments.csv (#1, #2, Milestone 2),
+                  p3_architectures.csv (P3, final split),
                   p3_architectures_old_split.csv (P3 archive), p4_*.csv (P4)
 models/           trained networks (generated, not in git) – except best.pt + best.json (model and thresholds of the demo)
 demo_api/         Bunker 7 FastAPI live-predict service
@@ -123,6 +124,9 @@ Preprocessing options (experiments #1 and #2):
 python -m src.preprocessing.preprocess variants     # 1 / 2 / 3 / 5 s, silence removed / kept
 python -m src.model.train --clip-sec 2 --norm global --augment noise,specaug --name my_run
 python -m src.preprocessing.experiments             # all runs of #1 and #2 -> results/p2_experiments.csv
+# final-split re-run on depth_4 (report, section 3) -> results/p2_experiments_depth4.csv
+python -m src.preprocessing.experiments --arch configs/architecture/depth_4.yaml \
+    --optimizer adamw --weight-decay 1e-2 --prefix p2d4 --out results/p2_experiments_depth4.csv
 ```
 
 | Option | Values | Default |
@@ -187,7 +191,8 @@ Measured separately on the train, validation and test sets:
 - **FRR** (False Rejection Ratio): class-1 samples rejected as class 0, divided by the number of class-1 samples
 - **macro F1**
 
-FAR and FRR are equally important and should stay close to each other.
+A false accept (a stranger let in) is the worse error, but FAR and FRR are kept close to each other: with only 89
+allowed validation clips a cost-weighted threshold would be unstable. In the demo, borderline cases get "please repeat".
 
 - **EER** (Equal Error Rate): FAR = FRR point of the FAR/FRR-vs-threshold curve; does not depend on a threshold and is used to rank models on validation
 - the **decision threshold** is the EER threshold of the validation set, applied unchanged to the test set (`argmax` = fixed 0.5 is reported as well)
@@ -198,6 +203,8 @@ FAR and FRR are equally important and should stay close to each other.
 split 658 / 140 / 140 recordings (train / val / test), simple CNN, 30 epochs, seed 42.
 Each row changes one option of the baseline (3 s clips, silence removed, per-clip normalization, no augmentation).
 Full results with the train part: `results/p2_experiments.csv`.
+This table is the Milestone 2 snapshot (previous split). The experiments were re-run on the final split with
+`depth_4`: see section 3 of the report and `results/p2_experiments_depth4.csv`.
 
 | Run | Change | val macro F1 | test macro F1 | test FAR | test FRR |
 |---|---|---|---|---|---|
@@ -269,6 +276,6 @@ test set at the validation EER threshold. Details, plots and findings: `notebook
 - **Overfitting:** train F1 ≈ 0.99 against ≈ 0.88 on test; dropout and augmentation reduce the gap but do not close it.
 - **Reverberation:** no model saw reverberant speech in training; in a reverberant room (RT60 ≥ 0.6 s) about 30 % of
   strangers' clips are accepted (see P4 results).
-- **P2 experiments** were run on the previous version of the split; **P3** architecture ablations were re-run on the
-  final split (`results/p3_architectures.csv`; previous-split archive in `p3_architectures_old_split.csv`). P4
-  models were trained and evaluated on the final split.
+- **Single seed:** every P2 / P3 / P4 run was trained once (seed 42); differences of 1–2 points are within noise.
+  All of them use the final split (`p2_experiments_depth4.csv`, `p3_architectures.csv`, `p4_*.csv`); only the
+  Milestone 2 table above and the error analysis of notebook 04 use the previous split.

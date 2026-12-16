@@ -67,9 +67,8 @@ as the final model, and it was among the least robust under noise.
 1\,s); no model saw reverberation in training. (2) The channel shortcut is reduced but still visible.
 (3) Class~1 is small: 6 speakers with 6--12 minutes each, and the test set has 17 allowed recordings, so
 differences of 1--2 points are noise and validation and test often disagree. (4) The decision threshold
-is fitted on 89 allowed validation clips and transfers imperfectly to new recordings. (5) The
-preprocessing experiments ran on the previous version of the split, and the architecture study used
-one seed, so \texttt{depth\_3} and \texttt{depth\_4} (about one point of test F1 apart) are not separable.
+is fitted on 89 allowed validation clips and transfers imperfectly to new recordings. (5) Every
+preprocessing and architecture run was trained once with one seed, so \texttt{depth\_3} and \texttt{depth\_4} (about one point of test F1 apart) are not separable.
 
 \textbf{Future work.} Room-impulse-response and babble augmentation, recordings of the allowed speakers
 in more rooms and on more devices, more strangers recorded like the allowed people, and calibration of
